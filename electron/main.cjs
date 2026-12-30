@@ -93,8 +93,15 @@ app.whenReady().then(async () => {
   const userDataDir = app.getPath('userData');
   const dbPath = path.join(userDataDir, 'diffworkbench.sqlite');
   if (!fs.existsSync(dbPath)) {
-    for (const legacyName of ['diffproject.sqlite', 'proofdiff.sqlite']) {
-      const legacyPath = path.join(userDataDir, legacyName);
+    const configRoot = path.dirname(userDataDir);
+    const legacyCandidates = [
+      path.join(userDataDir, 'diffproject.sqlite'),
+      path.join(userDataDir, 'proofdiff.sqlite'),
+      path.join(configRoot, 'diff-project', 'diffproject.sqlite'),
+      path.join(configRoot, 'DiffProject', 'diffproject.sqlite'),
+      path.join(configRoot, 'ProofDiff', 'proofdiff.sqlite'),
+    ];
+    for (const legacyPath of legacyCandidates) {
       if (fs.existsSync(legacyPath)) {
         fs.mkdirSync(path.dirname(dbPath), { recursive: true });
         fs.copyFileSync(legacyPath, dbPath);
