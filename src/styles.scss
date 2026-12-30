@@ -15,6 +15,16 @@
   --diff-add-bg: #bbf7d0;
   --diff-add-color: #14532d;
 
+  --status-pending-bg: #efeafc;
+  --status-pending-color: #5b4f78;
+  --status-pending-border: #d8ccf5;
+  --status-progress-bg: #fef3c7;
+  --status-progress-color: #b45309;
+  --status-progress-border: #fcd34d;
+  --status-complete-bg: #dcfce7;
+  --status-complete-color: #15803d;
+  --status-complete-border: #86efac;
+
   --page-shadow: 0 2px 6px rgba(76, 29, 149, 0.07), 0 1px 2px rgba(76, 29, 149, 0.04);
 }
 
@@ -32,6 +42,16 @@ html.app-dark {
   --diff-del-bg: rgba(248, 113, 113, 0.14);
   --diff-add-bg: rgba(34, 197, 94, 0.25);
   --diff-add-color: #bbf7d0;
+
+  --status-pending-bg: rgba(139, 126, 176, 0.16);
+  --status-pending-color: #c4b8e6;
+  --status-pending-border: rgba(167, 139, 250, 0.28);
+  --status-progress-bg: rgba(245, 158, 11, 0.18);
+  --status-progress-color: #fbbf24;
+  --status-progress-border: rgba(251, 191, 36, 0.35);
+  --status-complete-bg: rgba(34, 197, 94, 0.18);
+  --status-complete-color: #4ade80;
+  --status-complete-border: rgba(74, 222, 128, 0.35);
 
   --page-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
 }
@@ -189,4 +209,29 @@ html.app-dark .ql-snow .ql-picker {
 
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(113, 113, 122, 0.45);
+}
+
+/* Shared page workflow status indicators */
+.page-status-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.page-status-option i {
+  font-size: 11.5px;
+}
+
+.page-status-pending {
+  color: var(--status-pending-color);
+}
+
+.page-status-in_progress {
+  color: var(--status-progress-color);
+}
+
+.page-status-complete {
+  color: var(--status-complete-color);
 }

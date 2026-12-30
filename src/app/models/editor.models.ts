@@ -1,5 +1,23 @@
 export type DiffStatus = 'pending' | 'accepted' | 'rejected';
 
+export type PageStatus = 'pending' | 'in_progress' | 'complete';
+
+export interface PageStatusMeta {
+  value: PageStatus;
+  label: string;
+  icon: string;
+}
+
+export const PAGE_STATUS_OPTIONS: PageStatusMeta[] = [
+  { value: 'pending', label: 'Pending', icon: 'pi pi-clock' },
+  { value: 'in_progress', label: 'In Progress', icon: 'pi pi-pencil' },
+  { value: 'complete', label: 'Complete', icon: 'pi pi-check-circle' },
+];
+
+export function getPageStatusMeta(status?: PageStatus): PageStatusMeta {
+  return PAGE_STATUS_OPTIONS.find((opt) => opt.value === status) ?? PAGE_STATUS_OPTIONS[0];
+}
+
 export interface DiffSegment {
   type: 'equal' | 'removed' | 'added';
   text: string;
@@ -33,6 +51,7 @@ export interface EditorPage {
   id: string;
   title: string;
   pageNumber: number;
+  status: PageStatus;
   sourceOrigin: 'MD' | 'DOCX' | 'PDF' | 'Manual';
   sourceHtml: string;
   correctedHtml: string;

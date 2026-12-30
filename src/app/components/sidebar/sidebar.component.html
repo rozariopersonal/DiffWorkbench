@@ -67,12 +67,30 @@
               >
                 <i class="pi pi-plus"></i>
               </button>
+              <span
+                class="project-progress"
+                [title]="node.data.completedPages + ' of ' + node.data.totalPages + ' pages complete'"
+              >
+                {{ node.data.completedPages }}/{{ node.data.totalPages }}
+              </span>
             }
 
-            @if (node.data?.kind === 'page' && node.data.pendingCount > 0) {
-              <span class="pending-dot" [title]="node.data.pendingCount + ' pending diffs'">
-                {{ node.data.pendingCount }}
-              </span>
+            @if (node.data?.kind === 'page') {
+              @if (node.data.pendingCount > 0) {
+                <span class="pending-dot" [title]="node.data.pendingCount + ' pending diffs'">
+                  {{ node.data.pendingCount }}
+                </span>
+              }
+              <button
+                type="button"
+                class="page-status-chip"
+                [class]="'page-status-chip chip-' + (node.data.pageStatus || 'pending')"
+                [title]="getStatusTooltip(node.data.pageStatus)"
+                [attr.aria-label]="getStatusTooltip(node.data.pageStatus)"
+                (click)="cyclePageStatus(node.data.pageId, $event)"
+              >
+                <i [class]="getStatusIcon(node.data.pageStatus)"></i>
+              </button>
             }
           </div>
         </ng-template>

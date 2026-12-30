@@ -41,4 +41,30 @@ describe('App', () => {
     expect(compiled.textContent).toContain('Diff Review');
     expect(compiled.textContent).toContain('Final Page');
   });
+
+  it('should track and cycle page workflow status (pending, in_progress, complete)', () => {
+    const fixture = TestBed.createComponent(App);
+    const state = TestBed.inject(AppStateService);
+    state.addWorkspace('Editorial');
+    fixture.detectChanges();
+
+    const page = state.activePage()!;
+    expect(page.status).toBe('pending');
+    expect(fixture.nativeElement.textContent).toContain('0/1');
+
+    state.updateActivePageCorrected('<h1>Untitled Page</h1><p>Updated proofread text.</p>');
+    expect(state.activePage()?.status).toBe('in_progress');
+
+    state.setActivePageStatus('complete');
+    fixture.detectChanges();
+    expect(state.activePage()?.status).toBe('complete');
+    expect(fixture.nativeElement.textContent).toContain('1/1');
+
+    state.updateActivePageCorrected('<h1>Untitled Page</h1><p>Minor typo tweak.</p>');
+    expect(state.activePage()?.status).toBe('complete');
+
+    expect(state.cyclePageStatus(page.id)).toBe('pending');
+    expect(state.cyclePageStatus(page.id)).toBe('in_progress');
+    expect(state.cyclePageStatus(page.id)).toBe('complete');
+  });
 });

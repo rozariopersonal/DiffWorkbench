@@ -1,15 +1,18 @@
 import { Component, EventEmitter, Output, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
+import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 import { MessageService } from 'primeng/api';
+import { PAGE_STATUS_OPTIONS, PageStatus, getPageStatusMeta } from '../../models/editor.models';
 import { AppStateService } from '../../services/app-state.service';
 import { DocxCodecService } from '../../services/docx-codec.service';
 
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [ButtonModule, TagModule, TooltipModule],
+  imports: [FormsModule, ButtonModule, SelectModule, TagModule, TooltipModule],
   templateUrl: './topbar.component.html',
   styleUrl: './topbar.component.scss',
 })
@@ -18,7 +21,20 @@ export class TopbarComponent {
   private readonly docxCodec = inject(DocxCodecService);
   private readonly messageService = inject(MessageService);
 
+  readonly statusOptions = PAGE_STATUS_OPTIONS;
+
   @Output() importDocxClick = new EventEmitter<void>();
+
+  onPageStatusChange(status: PageStatus): void {
+    this.state.setActivePageStatus(status);
+    const meta = getPageStatusMeta(status);
+    this.messageService.add({
+      severity: status === 'complete' ? 'success' : status === 'in_progress' ? 'warn' : 'info',
+      summary: 'Page Status Updated',
+      detail: `Marked as ${meta.label}`,
+      life: 1800,
+    });
+  }
 
   onAcceptAll(): void {
     this.state.setAllHunksStatus('accepted');

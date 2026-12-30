@@ -134,6 +134,55 @@
   color: var(--diff-add-color);
 }
 
+.project-progress {
+  flex-shrink: 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface-bg);
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
+}
+
+.page-status-chip {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.page-status-chip:hover {
+  transform: scale(1.08);
+  filter: brightness(0.96);
+}
+
+.chip-pending {
+  background: var(--status-pending-bg);
+  color: var(--status-pending-color);
+  border-color: var(--status-pending-border);
+}
+
+.chip-in_progress {
+  background: var(--status-progress-bg);
+  color: var(--status-progress-color);
+  border-color: var(--status-progress-border);
+}
+
+.chip-complete {
+  background: var(--status-complete-bg);
+  color: var(--status-complete-color);
+  border-color: var(--status-complete-border);
+}
+
 .sidebar-footer {
   padding: 10px 12px;
   border-top: 1px solid var(--border-subtle);

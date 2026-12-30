@@ -4,6 +4,7 @@ import {
   EditorPage,
   EditorProject,
   EditorWorkspace,
+  PageStatus,
   PersistedAppState,
 } from '../models/editor.models';
 import { DiffEngineService } from './diff-engine.service';
@@ -143,112 +144,109 @@ export class AppStateService {
   updateActivePageSource(html: string): void {
     const targetPageId = this.activePage()?.id;
     if (!targetPageId) return;
-    this.workspaces.update((list) =>
-      list.map((ws) => ({
-        ...ws,
-        projects: ws.projects.map((proj) => ({
-          ...proj,
-          pages: proj.pages.map((pg) => {
-            if (pg.id !== targetPageId) return pg;
-            const hunks = this.diffEngine.computeHunks(html, pg.correctedHtml, pg.hunks);
-            return { ...pg, sourceHtml: html, manualFinalHtml: undefined, hunks };
-          }),
-        })),
-      }))
-    );
+    this.updatePageById(targetPageId, (pg) => {
+      if (html === pg.sourceHtml) return pg;
+      const hunks = this.diffEngine.computeHunks(html, pg.correctedHtml, pg.hunks);
+      return {
+        ...pg,
+        sourceHtml: html,
+        manualFinalHtml: undefined,
+        status: pg.status === 'pending' ? 'in_progress' : pg.status,
+        hunks,
+      };
+    });
   }
 
   updateActivePageCorrected(html: string): void {
     const targetPageId = this.activePage()?.id;
     if (!targetPageId) return;
-    this.workspaces.update((list) =>
-      list.map((ws) => ({
-        ...ws,
-        projects: ws.projects.map((proj) => ({
-          ...proj,
-          pages: proj.pages.map((pg) => {
-            if (pg.id !== targetPageId) return pg;
-            const hunks = this.diffEngine.computeHunks(pg.sourceHtml, html, pg.hunks);
-            return { ...pg, correctedHtml: html, manualFinalHtml: undefined, hunks };
-          }),
-        })),
-      }))
-    );
+    this.updatePageById(targetPageId, (pg) => {
+      if (html === pg.correctedHtml) return pg;
+      const hunks = this.diffEngine.computeHunks(pg.sourceHtml, html, pg.hunks);
+      return {
+        ...pg,
+        correctedHtml: html,
+        manualFinalHtml: undefined,
+        status: pg.status === 'pending' ? 'in_progress' : pg.status,
+        hunks,
+      };
+    });
   }
 
   updateActivePageFinal(html: string): void {
     const targetPageId = this.activePage()?.id;
     if (!targetPageId) return;
-    this.workspaces.update((list) =>
-      list.map((ws) => ({
-        ...ws,
-        projects: ws.projects.map((proj) => ({
-          ...proj,
-          pages: proj.pages.map((pg) =>
-            pg.id === targetPageId ? { ...pg, manualFinalHtml: html } : pg
-          ),
-        })),
-      }))
-    );
+    this.updatePageById(targetPageId, (pg) => {
+      if (html === pg.manualFinalHtml) return pg;
+      return {
+        ...pg,
+        manualFinalHtml: html,
+        status: pg.status === 'pending' ? 'in_progress' : pg.status,
+      };
+    });
   }
 
   clearActivePageFinalEdits(): void {
     const targetPageId = this.activePage()?.id;
     if (!targetPageId) return;
-    this.workspaces.update((list) =>
-      list.map((ws) => ({
-        ...ws,
-        projects: ws.projects.map((proj) => ({
-          ...proj,
-          pages: proj.pages.map((pg) =>
-            pg.id === targetPageId ? { ...pg, manualFinalHtml: undefined } : pg
-          ),
-        })),
-      }))
-    );
+    this.updatePageById(targetPageId, (pg) => ({
+      ...pg,
+      manualFinalHtml: undefined,
+    }));
   }
 
   setHunkStatus(hunkId: string, status: DiffStatus): void {
     const targetPageId = this.activePage()?.id;
     if (!targetPageId) return;
 
-    this.workspaces.update((list) =>
-      list.map((ws) => ({
-        ...ws,
-        projects: ws.projects.map((proj) => ({
-          ...proj,
-          pages: proj.pages.map((pg) =>
-            pg.id !== targetPageId
-              ? pg
-              : {
-                  ...pg,
-                  manualFinalHtml: undefined,
-                  hunks: pg.hunks.map((h) => (h.id === hunkId ? { ...h, status } : h)),
-                }
-          ),
-        })),
-      }))
-    );
+    this.updatePageById(targetPageId, (pg) => ({
+      ...pg,
+      manualFinalHtml: undefined,
+      status: pg.status === 'pending' ? 'in_progress' : pg.status,
+      hunks: pg.hunks.map((h) => (h.id === hunkId ? { ...h, status } : h)),
+    }));
   }
 
   setAllHunksStatus(status: DiffStatus): void {
     const targetPageId = this.activePage()?.id;
     if (!targetPageId) return;
 
+    this.updatePageById(targetPageId, (pg) => ({
+      ...pg,
+      manualFinalHtml: undefined,
+      status: pg.status === 'pending' && pg.hunks.length > 0 ? 'in_progress' : pg.status,
+      hunks: pg.hunks.map((h) => ({ ...h, status })),
+    }));
+  }
+
+  setPageStatus(pageId: string, status: PageStatus): void {
+    this.updatePageById(pageId, (pg) => (pg.status === status ? pg : { ...pg, status }));
+  }
+
+  setActivePageStatus(status: PageStatus): void {
+    const targetPageId = this.activePage()?.id;
+    if (!targetPageId) return;
+    this.setPageStatus(targetPageId, status);
+  }
+
+  cyclePageStatus(pageId: string): PageStatus | null {
+    let nextStatus: PageStatus | null = null;
+    this.updatePageById(pageId, (pg) => {
+      const order: PageStatus[] = ['pending', 'in_progress', 'complete'];
+      const currentIdx = order.indexOf(this.normalizePageStatus(pg.status));
+      nextStatus = order[(currentIdx + 1) % order.length];
+      return { ...pg, status: nextStatus };
+    });
+    return nextStatus;
+  }
+
+  private updatePageById(pageId: string, updater: (pg: EditorPage) => EditorPage): void {
     this.workspaces.update((list) =>
       list.map((ws) => ({
         ...ws,
         projects: ws.projects.map((proj) => ({
           ...proj,
-          pages: proj.pages.map((pg) =>
-            pg.id !== targetPageId
-              ? pg
-              : {
-                  ...pg,
-                  manualFinalHtml: undefined,
-                  hunks: pg.hunks.map((h) => ({ ...h, status })),
-                }
-          ),
+          pages: proj.pages.map((pg) => (pg.id === pageId ? updater(pg) : pg)),
         })),
       }))
     );
@@ -410,13 +408,25 @@ export class AppStateService {
     try {
       const saved = await this.persistence.loadState();
       if (saved && Array.isArray(saved.workspaces)) {
-        this.workspaces.set(saved.workspaces);
-        this.activeWorkspaceId.set(saved.activeWorkspaceId || saved.workspaces[0]?.id || '');
+        const normalizedWorkspaces = saved.workspaces.map((ws) => ({
+          ...ws,
+          projects: (ws.projects ?? []).map((proj) => ({
+            ...proj,
+            pages: (proj.pages ?? []).map((pg) => ({
+              ...pg,
+              status: this.normalizePageStatus(pg.status),
+            })),
+          })),
+        }));
+        this.workspaces.set(normalizedWorkspaces);
+        this.activeWorkspaceId.set(
+          saved.activeWorkspaceId || normalizedWorkspaces[0]?.id || ''
+        );
         this.activeProjectId.set(
-          saved.activeProjectId || saved.workspaces[0]?.projects[0]?.id || ''
+          saved.activeProjectId || normalizedWorkspaces[0]?.projects[0]?.id || ''
         );
         this.activePageId.set(
-          saved.activePageId || saved.workspaces[0]?.projects[0]?.pages[0]?.id || ''
+          saved.activePageId || normalizedWorkspaces[0]?.projects[0]?.pages[0]?.id || ''
         );
         this.darkMode.set(Boolean(saved.darkMode));
         document.documentElement.classList.toggle('app-dark', Boolean(saved.darkMode));
@@ -441,11 +451,19 @@ export class AppStateService {
       id,
       title,
       pageNumber,
+      status: 'pending',
       sourceOrigin,
       sourceHtml,
       correctedHtml,
       hunks: this.diffEngine.computeHunks(sourceHtml, correctedHtml),
     };
+  }
+
+  private normalizePageStatus(status: unknown): PageStatus {
+    if (status === 'in_progress' || status === 'complete') {
+      return status;
+    }
+    return 'pending';
   }
 
   private decodeBase64Utf8(base64: string): string {

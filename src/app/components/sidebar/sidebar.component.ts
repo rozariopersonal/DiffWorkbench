@@ -7,6 +7,7 @@ import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
+import { PageStatus, getPageStatusMeta } from '../../models/editor.models';
 import { AppStateService } from '../../services/app-state.service';
 
 interface SidebarNodeData {
@@ -14,6 +15,9 @@ interface SidebarNodeData {
   workspaceId: string;
   projectId?: string;
   pageId?: string;
+  pageStatus?: PageStatus;
+  completedPages?: number;
+  totalPages?: number;
   pendingCount?: number;
   origin?: string;
 }
@@ -54,29 +58,39 @@ export class SidebarComponent {
       expanded: expanded[ws.id] ?? true,
       selectable: false,
       data: { kind: 'workspace', workspaceId: ws.id },
-      children: ws.projects.map((proj) => ({
-        key: proj.id,
-        label: proj.name,
-        icon: 'pi pi-folder',
-        expanded: expanded[proj.id] ?? true,
-        selectable: false,
-        data: { kind: 'project', workspaceId: ws.id, projectId: proj.id },
-        children: proj.pages.map((pg) => ({
-          key: pg.id,
-          label: pg.title,
-          icon: 'pi pi-file-edit',
-          leaf: true,
-          selectable: true,
+      children: ws.projects.map((proj) => {
+        const completedPages = proj.pages.filter((pg) => pg.status === 'complete').length;
+        return {
+          key: proj.id,
+          label: proj.name,
+          icon: 'pi pi-folder',
+          expanded: expanded[proj.id] ?? true,
+          selectable: false,
           data: {
-            kind: 'page',
+            kind: 'project',
             workspaceId: ws.id,
             projectId: proj.id,
-            pageId: pg.id,
-            pendingCount: pg.hunks.filter((h) => h.status === 'pending').length,
-            origin: pg.sourceOrigin,
+            completedPages,
+            totalPages: proj.pages.length,
           },
-        })),
-      })),
+          children: proj.pages.map((pg) => ({
+            key: pg.id,
+            label: pg.title,
+            icon: 'pi pi-file-edit',
+            leaf: true,
+            selectable: true,
+            data: {
+              kind: 'page',
+              workspaceId: ws.id,
+              projectId: proj.id,
+              pageId: pg.id,
+              pageStatus: pg.status ?? 'pending',
+              pendingCount: pg.hunks.filter((h) => h.status === 'pending').length,
+              origin: pg.sourceOrigin,
+            },
+          })),
+        };
+      }),
     }));
   });
 
@@ -142,6 +156,19 @@ export class SidebarComponent {
   deleteWorkspace(workspaceId: string, event: Event): void {
     event.stopPropagation();
     this.state.deleteWorkspace(workspaceId);
+  }
+
+  cyclePageStatus(pageId: string, event: Event): void {
+    event.stopPropagation();
+    this.state.cyclePageStatus(pageId);
+  }
+
+  getStatusIcon(status?: PageStatus): string {
+    return getPageStatusMeta(status).icon;
+  }
+
+  getStatusTooltip(status?: PageStatus): string {
+    return `Status: ${getPageStatusMeta(status).label} (click to change)`;
   }
 
   get dialogTitle(): string {
