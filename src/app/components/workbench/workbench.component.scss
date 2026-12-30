@@ -314,16 +314,11 @@
   gap: 12px;
 }
 
-.empty-badge {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-  font-size: 15px;
-  background: var(--p-primary-color, #10b981);
-  color: #ffffff;
+.empty-logo {
+  width: 52px;
+  height: 52px;
+  display: block;
+  object-fit: contain;
 }
 
 .empty-card h2 {
