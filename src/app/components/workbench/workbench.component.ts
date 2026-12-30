@@ -199,14 +199,28 @@ export class WorkbenchComponent {
     this.quickWorkspaceName = '';
   }
 
+  onCopyCorrected(): void {
+    const html = this.state.activePage()?.correctedHtml ?? '';
+    this.copyHtmlAsMarkdown(html, 'Corrected text');
+  }
+
+  onCopySource(): void {
+    const html = this.state.activePage()?.sourceHtml ?? '';
+    this.copyHtmlAsMarkdown(html, 'Source text');
+  }
+
   onCopyOutput(): void {
     const cleanHtml = this.state.finalOutputHtml().replace(/<del>[\s\S]*?<\/del>/g, '');
-    const md = this.markdownCodec.htmlToMarkdown(cleanHtml);
+    this.copyHtmlAsMarkdown(cleanHtml, 'Final page');
+  }
+
+  private copyHtmlAsMarkdown(html: string, label: string): void {
+    const md = this.markdownCodec.htmlToMarkdown(html);
     navigator.clipboard?.writeText(md).catch(() => {});
     this.messageService.add({
       severity: 'success',
       summary: 'Copied Markdown',
-      detail: 'Final page Markdown copied to clipboard.',
+      detail: `${label} copied to clipboard.`,
       life: 1800,
     });
   }

@@ -45,6 +45,15 @@
                     (onClick)="openPasteDialog('corrected')"
                     pTooltip="Paste Markdown or plain text into Corrected"
                   />
+                  <p-button
+                    icon="pi pi-copy"
+                    size="small"
+                    [text]="true"
+                    severity="secondary"
+                    (onClick)="onCopyCorrected()"
+                    pTooltip="Copy Corrected Text as Markdown"
+                    ariaLabel="Copy Corrected Text as Markdown"
+                  />
                 </div>
               </div>
 
@@ -73,6 +82,15 @@
                 <div class="panel-meta">
                   <p-tag [value]="page.sourceOrigin" severity="secondary" />
                   <span class="word-badge">{{ sourceWordCount() }} words</span>
+                  <p-button
+                    icon="pi pi-copy"
+                    size="small"
+                    [text]="true"
+                    severity="secondary"
+                    (onClick)="onCopySource()"
+                    pTooltip="Copy Source Text as Markdown"
+                    ariaLabel="Copy Source Text as Markdown"
+                  />
                 </div>
               </div>
 
