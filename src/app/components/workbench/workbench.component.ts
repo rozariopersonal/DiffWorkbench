@@ -1,5 +1,7 @@
 import {
   Component,
+  EventEmitter,
+  Output,
   ViewChild,
   computed,
   effect,
@@ -14,8 +16,9 @@ import { TooltipModule } from 'primeng/tooltip';
 import { DialogModule } from 'primeng/dialog';
 import { MessageService } from 'primeng/api';
 import { AppStateService } from '../../services/app-state.service';
+import { MarkdownCodecService } from '../../services/markdown-codec.service';
 import { DiffHighlightTarget, DiffHunk, DiffStatus } from '../../models/editor.models';
-import { DocxSurfaceComponent } from '../docx-surface/docx-surface.component';
+import { MarkdownSurfaceComponent } from '../markdown-surface/markdown-surface.component';
 
 @Component({
   selector: 'app-workbench',
@@ -27,32 +30,35 @@ import { DocxSurfaceComponent } from '../docx-surface/docx-surface.component';
     TagModule,
     TooltipModule,
     DialogModule,
-    DocxSurfaceComponent,
+    MarkdownSurfaceComponent,
   ],
   templateUrl: './workbench.component.html',
   styleUrl: './workbench.component.scss',
 })
 export class WorkbenchComponent {
   readonly state = inject(AppStateService);
+  private readonly markdownCodec = inject(MarkdownCodecService);
   private readonly messageService = inject(MessageService);
 
-  @ViewChild('correctedSurface') correctedSurface?: DocxSurfaceComponent;
-  @ViewChild('sourceSurface') sourceSurface?: DocxSurfaceComponent;
+  @Output() importDocumentClick = new EventEmitter<void>();
+
+  @ViewChild('correctedSurface') correctedSurface?: MarkdownSurfaceComponent;
+  @ViewChild('sourceSurface') sourceSurface?: MarkdownSurfaceComponent;
 
   readonly scrollSyncEnabled = signal<boolean>(true);
   readonly diffFilter = signal<'all' | DiffStatus>('all');
   readonly selectedHunkId = signal<string | null>(null);
 
-  // Paste / Edit modal for Corrected or Source text
   pasteDialogVisible = false;
   pasteTarget: 'corrected' | 'source' = 'corrected';
   pasteDraftText = '';
+
+  quickWorkspaceName = '';
 
   private isSyncingScroll = false;
   private suppressScrollSyncUntil = 0;
 
   constructor() {
-    // Clear selected diff highlight when switching pages
     effect(() => {
       this.state.activePageId();
       this.selectedHunkId.set(null);
@@ -167,12 +173,12 @@ export class WorkbenchComponent {
     if (!page) return;
     this.pasteTarget = target;
     const html = target === 'corrected' ? page.correctedHtml : page.sourceHtml;
-    this.pasteDraftText = this.htmlToPlainParagraphs(html);
+    this.pasteDraftText = this.markdownCodec.htmlToMarkdown(html);
     this.pasteDialogVisible = true;
   }
 
   applyPastedText(): void {
-    const html = this.plainTextToHtml(this.pasteDraftText);
+    const html = this.markdownCodec.markdownToHtml(this.pasteDraftText);
     if (this.pasteTarget === 'corrected') {
       this.state.updateActivePageCorrected(html);
     } else {
@@ -182,20 +188,25 @@ export class WorkbenchComponent {
     this.messageService.add({
       severity: 'success',
       summary: this.pasteTarget === 'corrected' ? 'Corrected Text Updated' : 'Source Text Updated',
-      detail: 'Re-rendered .docx preview surface.',
+      detail: 'Rendered live Markdown and recomputed diffs.',
       life: 2000,
     });
   }
 
+  createQuickWorkspace(): void {
+    const name = this.quickWorkspaceName.trim() || 'My Workspace';
+    this.state.addWorkspace(name);
+    this.quickWorkspaceName = '';
+  }
+
   onCopyOutput(): void {
-    const div = document.createElement('div');
-    div.innerHTML = this.state.finalOutputHtml().replace(/<del>[\s\S]*?<\/del>/g, '');
-    const plain = (div.textContent || div.innerText || '').replace(/\s+/g, ' ').trim();
-    navigator.clipboard?.writeText(plain).catch(() => {});
+    const cleanHtml = this.state.finalOutputHtml().replace(/<del>[\s\S]*?<\/del>/g, '');
+    const md = this.markdownCodec.htmlToMarkdown(cleanHtml);
+    navigator.clipboard?.writeText(md).catch(() => {});
     this.messageService.add({
       severity: 'success',
-      summary: 'Copied',
-      detail: 'Final formatted page text copied to clipboard.',
+      summary: 'Copied Markdown',
+      detail: 'Final page Markdown copied to clipboard.',
       life: 1800,
     });
   }
@@ -244,31 +255,5 @@ export class WorkbenchComponent {
     const text = html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').trim();
     if (!text) return 0;
     return text.split(/\s+/).filter(Boolean).length;
-  }
-
-  private htmlToPlainParagraphs(html: string): string {
-    const div = document.createElement('div');
-    div.innerHTML = html;
-    return Array.from(div.querySelectorAll('h1, h2, h3, p, li'))
-      .map((el) => el.textContent?.trim() ?? '')
-      .filter(Boolean)
-      .join('\n\n');
-  }
-
-  private plainTextToHtml(text: string): string {
-    const blocks = text
-      .split(/\n{2,}/)
-      .map((chunk) => chunk.trim())
-      .filter(Boolean);
-    if (blocks.length === 0) return '<p></p>';
-    return blocks
-      .map((block, index) => {
-        const safe = block
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;');
-        return index === 0 && block.length < 70 ? `<h2>${safe}</h2>` : `<p>${safe}</p>`;
-      })
-      .join('');
   }
 }

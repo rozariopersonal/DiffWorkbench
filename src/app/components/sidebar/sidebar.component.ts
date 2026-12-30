@@ -139,6 +139,11 @@ export class SidebarComponent {
     this.dialogVisible = true;
   }
 
+  deleteWorkspace(workspaceId: string, event: Event): void {
+    event.stopPropagation();
+    this.state.deleteWorkspace(workspaceId);
+  }
+
   get dialogTitle(): string {
     if (this.dialogMode === 'workspace') return 'Create New Workspace';
     if (this.dialogMode === 'project') return 'Create New Project';

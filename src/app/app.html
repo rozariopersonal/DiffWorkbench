@@ -15,17 +15,17 @@
           <app-sidebar />
         </ng-template>
         <ng-template pTemplate="panel">
-          <app-workbench />
+          <app-workbench (importDocumentClick)="openImportDialog()" />
         </ng-template>
       </p-splitter>
     } @else {
-      <app-workbench />
+      <app-workbench (importDocumentClick)="openImportDialog()" />
     }
   </div>
 </div>
 
 <p-dialog
-  header="Import Word Document (.docx)"
+  header="Import Markdown (.md) or Word (.docx)"
   [(visible)]="importDialogVisible"
   [modal]="true"
   [style]="{ width: '460px' }"
@@ -33,29 +33,29 @@
 >
   <div class="import-form">
     <p class="import-note">
-      Imports a real <code>.docx</code> file, splits it by Word page boundaries while preserving
-      formatting, and stores the project locally.
+      Imports a <code>.md</code> / <code>.markdown</code> or <code>.docx</code> file, splits it into
+      pages using each page's title in the Explorer, and persists locally.
     </p>
 
     <div class="field-group">
-      <label class="field-label" for="docx-file-picker">Word Document (.docx)</label>
+      <label class="field-label" for="document-file-picker">Document File</label>
       <div class="file-row">
         <input
           pInputText
           type="text"
           [ngModel]="importFileName"
           readonly
-          placeholder="Choose a .docx file..."
+          placeholder="Choose a .md or .docx file..."
           class="flex-1"
         />
-        <button type="button" class="browse-btn" (click)="onBrowseDocx()">
+        <button type="button" class="browse-btn" (click)="onBrowseDocument()">
           <i class="pi pi-folder-open"></i>
           Browse
         </button>
         <input
-          id="docx-file-picker"
+          id="document-file-picker"
           type="file"
-          accept=".docx"
+          accept=".md,.markdown,.docx"
           hidden
           (change)="onFilePicked($event)"
         />
@@ -79,6 +79,7 @@
             name="targetMode"
             value="existing-workspace"
             [(ngModel)]="importTargetMode"
+            [disabled]="state.workspaces().length === 0"
             inputId="mode-exist-ws"
           />
           <span>Existing Workspace</span>
@@ -86,7 +87,7 @@
       </div>
     </div>
 
-    @if (importTargetMode === 'new-workspace') {
+    @if (importTargetMode === 'new-workspace' || state.workspaces().length === 0) {
       <div class="field-group">
         <label class="field-label" for="import-ws-name">New Workspace Name</label>
         <input
@@ -121,9 +122,9 @@
     />
     <p-button
       label="Import &amp; Split Pages"
-      icon="pi pi-file-word"
+      icon="pi pi-file-import"
       [loading]="importing"
-      [disabled]="!importFileBase64"
+      [disabled]="!importFileBase64 && importFileText === undefined"
       (onClick)="confirmImport()"
     />
   </ng-template>

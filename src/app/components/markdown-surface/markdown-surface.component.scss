@@ -1,0 +1,273 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.md-format-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px;
+  background: var(--surface-muted);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.fmt-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+
+.fmt-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  min-width: 25px;
+  height: 24px;
+  padding: 0 5px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.fmt-btn:hover,
+.fmt-btn.is-active {
+  background: var(--surface-bg);
+  color: var(--text-primary);
+  border-color: var(--border-subtle);
+}
+
+.fmt-sep {
+  width: 1px;
+  height: 14px;
+  background: var(--border-subtle);
+  margin: 0 3px;
+}
+
+.md-mode-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.bar-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.raw-toggle-btn {
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-bg);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.raw-toggle-btn.is-active {
+  background: var(--text-primary);
+  color: var(--surface-bg);
+  border-color: var(--text-primary);
+}
+
+.editable-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+  white-space: nowrap;
+}
+
+.editable-pill.is-focused {
+  background: rgba(16, 185, 129, 0.22);
+  box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.35);
+}
+
+.md-viewport {
+  flex: 1 1 0;
+  min-height: 0;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 10px;
+  background: var(--app-bg);
+}
+
+.md-sheet {
+  width: 100%;
+  min-height: 100%;
+  padding: 20px 24px;
+  background: var(--surface-bg);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  box-shadow: var(--page-shadow);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.md-sheet.is-focused {
+  border-color: #10b981;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.18);
+}
+
+.md-editor-host {
+  flex: 1 1 auto;
+}
+
+.md-editor-host.hidden {
+  display: none;
+}
+
+:host ::ng-deep .md-prosemirror-doc {
+  outline: none;
+  font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: var(--text-primary);
+  min-height: 100%;
+}
+
+:host ::ng-deep .md-prosemirror-doc h1,
+:host ::ng-deep .md-prosemirror-doc h2,
+:host ::ng-deep .md-prosemirror-doc h3 {
+  font-family: 'Inter', -apple-system, sans-serif;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-top: 0.4rem;
+  margin-bottom: 0.65rem;
+  color: var(--text-primary);
+}
+
+:host ::ng-deep .md-prosemirror-doc h1 {
+  font-size: 1.35rem;
+}
+
+:host ::ng-deep .md-prosemirror-doc h2 {
+  font-size: 1.15rem;
+}
+
+:host ::ng-deep .md-prosemirror-doc h3 {
+  font-size: 1.02rem;
+}
+
+:host ::ng-deep .md-prosemirror-doc p {
+  margin-top: 0;
+  margin-bottom: 0.75rem;
+}
+
+:host ::ng-deep .md-prosemirror-doc ul,
+:host ::ng-deep .md-prosemirror-doc ol {
+  padding-left: 1.4rem;
+  margin-top: 0;
+  margin-bottom: 0.75rem;
+}
+
+:host ::ng-deep .md-prosemirror-doc li p {
+  margin-bottom: 0.25rem;
+}
+
+:host ::ng-deep .md-prosemirror-doc blockquote {
+  margin: 0.5rem 0 0.75rem;
+  padding: 0.25rem 0 0.25rem 0.9rem;
+  border-left: 3px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+:host ::ng-deep .md-prosemirror-doc pre {
+  background: var(--surface-muted);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13px;
+  overflow-x: auto;
+}
+
+:host ::ng-deep .md-prosemirror-doc code {
+  background: var(--surface-muted);
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.88em;
+}
+
+:host ::ng-deep .md-diff-del {
+  color: var(--diff-del-color);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+
+:host ::ng-deep .md-diff-ins {
+  color: #15803d;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+html.app-dark :host ::ng-deep .md-diff-ins {
+  color: #4ade80;
+}
+
+:host ::ng-deep .md-inplace-mark {
+  border-radius: 4px;
+  padding: 1px 3px;
+}
+
+:host ::ng-deep .md-inplace-source {
+  background-color: rgba(239, 68, 68, 0.22);
+  color: #b91c1c;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.35);
+}
+
+:host ::ng-deep .md-inplace-corrected {
+  background-color: rgba(34, 197, 94, 0.28);
+  color: #14532d;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.4);
+}
+
+html.app-dark :host ::ng-deep .md-inplace-source {
+  background-color: rgba(248, 113, 113, 0.28);
+  color: #fecaca;
+}
+
+html.app-dark :host ::ng-deep .md-inplace-corrected {
+  background-color: rgba(34, 197, 94, 0.32);
+  color: #bbf7d0;
+}
+
+.md-raw-textarea {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 240px;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13.5px;
+  line-height: 1.6;
+}

@@ -13,49 +13,71 @@
   </div>
 
   <div class="sidebar-tree-wrap">
-    <p-tree
-      [value]="treeNodes()"
-      selectionMode="single"
-      [selection]="selectedNode()"
-      (onNodeSelect)="onNodeSelect($event)"
-      (onNodeExpand)="onNodeExpand($event.node.key!)"
-      (onNodeCollapse)="onNodeCollapse($event.node.key!)"
-      styleClass="workspace-tree"
-    >
-      <ng-template let-node pTemplate="default">
-        <div class="tree-row" [class.tree-row-page]="node.data?.kind === 'page'">
-          <span class="tree-label" [title]="node.label">{{ node.label }}</span>
+    @if (treeNodes().length === 0) {
+      <div class="sidebar-empty">
+        <i class="pi pi-folder-open"></i>
+        <p>No workspaces yet.</p>
+        <p-button
+          label="New Workspace"
+          icon="pi pi-plus"
+          size="small"
+          [outlined]="true"
+          (onClick)="openNewWorkspace()"
+        />
+      </div>
+    } @else {
+      <p-tree
+        [value]="treeNodes()"
+        selectionMode="single"
+        [selection]="selectedNode()"
+        (onNodeSelect)="onNodeSelect($event)"
+        (onNodeExpand)="onNodeExpand($event.node.key!)"
+        (onNodeCollapse)="onNodeCollapse($event.node.key!)"
+        styleClass="workspace-tree"
+      >
+        <ng-template let-node pTemplate="default">
+          <div class="tree-row" [class.tree-row-page]="node.data?.kind === 'page'">
+            <span class="tree-label" [title]="node.label">{{ node.label }}</span>
 
-          @if (node.data?.kind === 'workspace') {
-            <button
-              type="button"
-              class="tree-action-btn"
-              title="New Project"
-              (click)="openNewProject(node.data.workspaceId, $event)"
-            >
-              <i class="pi pi-plus"></i>
-            </button>
-          }
+            @if (node.data?.kind === 'workspace') {
+              <button
+                type="button"
+                class="tree-action-btn"
+                title="New Project"
+                (click)="openNewProject(node.data.workspaceId, $event)"
+              >
+                <i class="pi pi-plus"></i>
+              </button>
+              <button
+                type="button"
+                class="tree-action-btn"
+                title="Delete Workspace"
+                (click)="deleteWorkspace(node.data.workspaceId, $event)"
+              >
+                <i class="pi pi-trash"></i>
+              </button>
+            }
 
-          @if (node.data?.kind === 'project') {
-            <button
-              type="button"
-              class="tree-action-btn"
-              title="Add Page"
-              (click)="openNewPage(node.data.workspaceId, node.data.projectId, $event)"
-            >
-              <i class="pi pi-plus"></i>
-            </button>
-          }
+            @if (node.data?.kind === 'project') {
+              <button
+                type="button"
+                class="tree-action-btn"
+                title="Add Page"
+                (click)="openNewPage(node.data.workspaceId, node.data.projectId, $event)"
+              >
+                <i class="pi pi-plus"></i>
+              </button>
+            }
 
-          @if (node.data?.kind === 'page' && node.data.pendingCount > 0) {
-            <span class="pending-dot" [title]="node.data.pendingCount + ' pending diffs'">
-              {{ node.data.pendingCount }}
-            </span>
-          }
-        </div>
-      </ng-template>
-    </p-tree>
+            @if (node.data?.kind === 'page' && node.data.pendingCount > 0) {
+              <span class="pending-dot" [title]="node.data.pendingCount + ' pending diffs'">
+                {{ node.data.pendingCount }}
+              </span>
+            }
+          </div>
+        </ng-template>
+      </p-tree>
+    }
   </div>
 
   <div class="sidebar-footer">

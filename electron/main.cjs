@@ -44,20 +44,27 @@ function registerIpcHandlers(dbPath) {
     return dbService.saveState(state);
   });
 
-  ipcMain.handle('dialog:openDocx', async () => {
+  ipcMain.handle('dialog:openDocument', async () => {
     const result = await dialog.showOpenDialog(mainWindow, {
-      title: 'Import Word Document',
-      filters: [{ name: 'Word Documents', extensions: ['docx'] }],
+      title: 'Import Markdown or Word Document',
+      filters: [
+        { name: 'Supported Documents', extensions: ['md', 'markdown', 'docx'] },
+        { name: 'Markdown Files', extensions: ['md', 'markdown'] },
+        { name: 'Word Documents', extensions: ['docx'] },
+      ],
       properties: ['openFile'],
     });
     if (result.canceled || result.filePaths.length === 0) {
       return null;
     }
     const filePath = result.filePaths[0];
+    const fileName = path.basename(filePath);
     const buffer = fs.readFileSync(filePath);
+    const isMarkdown = /\.(md|markdown)$/i.test(fileName);
     return {
-      fileName: path.basename(filePath),
+      fileName,
       base64: buffer.toString('base64'),
+      text: isMarkdown ? buffer.toString('utf8') : undefined,
     };
   });
 

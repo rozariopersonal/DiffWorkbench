@@ -1,0 +1,57 @@
+<div class="md-format-bar" role="toolbar" aria-label="Markdown toolbar">
+  @if (editable && !rawMode()) {
+    <div class="fmt-group">
+      <button type="button" class="fmt-btn" [class.is-active]="isActive('heading', { level: 1 })" title="Heading 1 (#)" (mousedown)="$event.preventDefault()" (click)="execAction('h1')">H1</button>
+      <button type="button" class="fmt-btn" [class.is-active]="isActive('heading', { level: 2 })" title="Heading 2 (##)" (mousedown)="$event.preventDefault()" (click)="execAction('h2')">H2</button>
+      <button type="button" class="fmt-btn" [class.is-active]="isActive('bold')" title="Bold (**text**)" (mousedown)="$event.preventDefault()" (click)="execAction('bold')"><strong>B</strong></button>
+      <button type="button" class="fmt-btn" [class.is-active]="isActive('italic')" title="Italic (*text*)" (mousedown)="$event.preventDefault()" (click)="execAction('italic')"><em>I</em></button>
+      <button type="button" class="fmt-btn" [class.is-active]="isActive('underline')" title="Underline" (mousedown)="$event.preventDefault()" (click)="execAction('underline')"><u>U</u></button>
+      <span class="fmt-sep"></span>
+      <button type="button" class="fmt-btn" [class.is-active]="isActive('bulletList')" title="Bullet List (- )" (mousedown)="$event.preventDefault()" (click)="execAction('bullet')"><i class="pi pi-list"></i></button>
+      <button type="button" class="fmt-btn" [class.is-active]="isActive('orderedList')" title="Numbered List (1. )" (mousedown)="$event.preventDefault()" (click)="execAction('ordered')">1.</button>
+      <button type="button" class="fmt-btn" [class.is-active]="isActive('blockquote')" title="Quote (> )" (mousedown)="$event.preventDefault()" (click)="execAction('quote')">“</button>
+      <span class="fmt-sep"></span>
+      <button type="button" class="fmt-btn" title="Undo" (mousedown)="$event.preventDefault()" (click)="execAction('undo')"><i class="pi pi-undo"></i></button>
+      <button type="button" class="fmt-btn" title="Redo" (mousedown)="$event.preventDefault()" (click)="execAction('redo')"><i class="pi pi-refresh"></i></button>
+    </div>
+  } @else {
+    <div class="fmt-group">
+      <span class="md-mode-hint">
+        {{ editable ? 'Raw Markdown Syntax' : 'Read-only Live Markdown' }}
+      </span>
+    </div>
+  }
+
+  <div class="bar-right">
+    <button
+      type="button"
+      class="raw-toggle-btn"
+      [class.is-active]="rawMode()"
+      (click)="toggleRawMode()"
+      title="Switch between Live Markdown and Raw .md"
+    >
+      {{ rawMode() ? 'Live View' : 'Raw .md' }}
+    </button>
+    @if (editable) {
+      <span class="editable-pill" [class.is-focused]="focused()">
+        <i class="pi pi-pencil"></i>
+        Live MD
+      </span>
+    }
+  </div>
+</div>
+
+<div class="md-viewport" #scrollViewport (scroll)="onScroll($event)">
+  <div class="md-sheet" [class.is-focused]="focused()" [class.is-readonly]="!editable">
+    <div class="md-editor-host" [class.hidden]="rawMode()" #editorHost></div>
+    @if (rawMode()) {
+      <textarea
+        class="md-raw-textarea"
+        [readonly]="!editable"
+        [ngModel]="rawMarkdownDraft"
+        (ngModelChange)="onRawMarkdownChange($event)"
+        aria-label="Raw Markdown text"
+      ></textarea>
+    }
+  </div>
+</div>

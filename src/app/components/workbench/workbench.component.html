@@ -15,7 +15,7 @@
           [gutterSize]="6"
           class="vertical-splitter"
         >
-          <!-- TOP PANE: CORRECTED TEXT (.docx plugin) -->
+          <!-- TOP PANE: CORRECTED TEXT (Live Markdown) -->
           <ng-template pTemplate="panel">
             <section class="panel" aria-labelledby="corrected-panel-title">
               <div class="panel-header">
@@ -43,12 +43,12 @@
                     [text]="true"
                     severity="secondary"
                     (onClick)="openPasteDialog('corrected')"
-                    pTooltip="Paste or edit Corrected text"
+                    pTooltip="Paste Markdown or plain text into Corrected"
                   />
                 </div>
               </div>
 
-              <app-docx-surface
+              <app-markdown-surface
                 #correctedSurface
                 [htmlContent]="page.correctedHtml"
                 [highlightTarget]="correctedHighlightTarget()"
@@ -60,7 +60,7 @@
             </section>
           </ng-template>
 
-          <!-- BOTTOM PANE: SOURCE TEXT (.docx plugin, read-only) -->
+          <!-- BOTTOM PANE: SOURCE TEXT (Live Markdown, Read-only) -->
           <ng-template pTemplate="panel">
             <section class="panel" aria-labelledby="source-panel-title">
               <div class="panel-header">
@@ -76,7 +76,7 @@
                 </div>
               </div>
 
-              <app-docx-surface
+              <app-markdown-surface
                 #sourceSurface
                 [htmlContent]="page.sourceHtml"
                 [highlightTarget]="sourceHighlightTarget()"
@@ -215,7 +215,7 @@
       </section>
     </ng-template>
 
-    <!-- COLUMN 3: FINAL PAGE (.docx plugin) -->
+    <!-- COLUMN 3: FINAL PAGE (Live Markdown + Export .docx) -->
     <ng-template pTemplate="panel">
       <section class="panel" aria-labelledby="output-panel-title">
         <div class="panel-header">
@@ -253,13 +253,13 @@
               [text]="true"
               severity="secondary"
               (onClick)="onCopyOutput()"
-              pTooltip="Copy final formatted text"
-              ariaLabel="Copy final formatted text"
+              pTooltip="Copy Final Page as Markdown"
+              ariaLabel="Copy Final Page as Markdown"
             />
           </div>
         </div>
 
-        <app-docx-surface
+        <app-markdown-surface
           [htmlContent]="state.finalOutputHtml()"
           highlightKind="final"
           [editable]="true"
@@ -268,28 +268,63 @@
       </section>
     </ng-template>
   </p-splitter>
+} @else {
+  <section class="empty-workbench" aria-label="Getting started">
+    <div class="empty-card">
+      <span class="empty-badge">PD</span>
+      <h2>Start Proofreading</h2>
+      <p>
+        Import a Markdown (<code>.md</code>) or Word (<code>.docx</code>) document to split pages into
+        your workspace, or create a blank workspace to paste and compare text live.
+      </p>
+      <div class="empty-actions">
+        <p-button
+          label="Import .md / .docx"
+          icon="pi pi-upload"
+          (onClick)="importDocumentClick.emit()"
+        />
+        <div class="quick-ws-row">
+          <input
+            type="text"
+            class="quick-ws-input"
+            [(ngModel)]="quickWorkspaceName"
+            placeholder="New workspace name..."
+            (keydown.enter)="createQuickWorkspace()"
+          />
+          <p-button
+            label="Create Space"
+            icon="pi pi-plus"
+            [outlined]="true"
+            severity="secondary"
+            (onClick)="createQuickWorkspace()"
+          />
+        </div>
+      </div>
+    </div>
+  </section>
 }
 
 <p-dialog
-  [header]="pasteTarget === 'corrected' ? 'Paste / Edit Corrected Text' : 'Edit Source Text'"
+  header="Paste Corrected Markdown"
   [(visible)]="pasteDialogVisible"
   [modal]="true"
-  [style]="{ width: '540px' }"
+  [style]="{ width: '560px' }"
   [dismissableMask]="true"
 >
   <div class="paste-dialog-body">
     <p class="paste-hint">
-      Paste plain or paragraph-separated text below to update the rendered <code>.docx</code> pane.
+      Paste Markdown or plain text below. Headings, bold/italic, and lists render live and diffs
+      recompute automatically.
     </p>
     <textarea
       class="paste-textarea"
-      rows="10"
+      rows="11"
       [(ngModel)]="pasteDraftText"
-      aria-label="Document text input"
+      aria-label="Markdown text input"
     ></textarea>
   </div>
   <ng-template #footer>
     <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="pasteDialogVisible = false" />
-    <p-button label="Apply to DOCX View" icon="pi pi-check" (onClick)="applyPastedText()" />
+    <p-button label="Apply Markdown" icon="pi pi-check" (onClick)="applyPastedText()" />
   </ng-template>
 </p-dialog>

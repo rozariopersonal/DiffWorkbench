@@ -1,0 +1,42 @@
+import { TestBed } from '@angular/core/testing';
+import { MarkdownCodecService } from './markdown-codec.service';
+import { DocxBuilderService } from './docx-builder.service';
+
+describe('MarkdownCodecService', () => {
+  let codec: MarkdownCodecService;
+  let docxBuilder: DocxBuilderService;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({});
+    codec = TestBed.inject(MarkdownCodecService);
+    docxBuilder = TestBed.inject(DocxBuilderService);
+  });
+
+  it('imports a multi-page Markdown file using page titles for navigation', () => {
+    const md = [
+      '# Executive Summary',
+      '',
+      'Our team delivered **record readership** in Q4.',
+      '',
+      '---',
+      '',
+      '## Financial Highlights',
+      '',
+      'Revenue increased by *14.2%* year-over-year.',
+    ].join('\n');
+
+    const res = codec.importMarkdownFile('Report.md', md);
+    expect(res.pages.length).toBe(2);
+    expect(res.pages[0].title).toBe('Executive Summary');
+    expect(res.pages[1].title).toBe('Financial Highlights');
+    expect(res.pages[0].sourceOrigin).toBe('MD');
+    expect(res.pages[0].sourceHtml).toContain('<h1>Executive Summary</h1>');
+    expect(res.pages[1].sourceHtml).toContain('<h2>Financial Highlights</h2>');
+  });
+
+  it('exports Markdown-rendered HTML to a valid .docx Blob', async () => {
+    const html = codec.markdownToHtml('# Title\n\n- First **bold** item\n- Second *italic* item');
+    const blob = await docxBuilder.buildDocxBlobFromHtml(html);
+    expect(blob.size).toBeGreaterThan(1000);
+  });
+});

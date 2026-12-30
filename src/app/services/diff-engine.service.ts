@@ -470,9 +470,22 @@ export class DiffEngineService {
     for (const child of Array.from(root.children) as HTMLElement[]) {
       const tag = child.tagName.toLowerCase();
       if (tag === 'ul' || tag === 'ol') {
-        blocks.push(...(Array.from(child.querySelectorAll('li')) as HTMLElement[]));
-      } else if (tag === 'h1' || tag === 'h2' || tag === 'h3' || tag === 'p' || tag === 'li') {
-        blocks.push(child);
+        for (const li of Array.from(child.querySelectorAll('li')) as HTMLElement[]) {
+          if ((li.textContent ?? '').trim().length > 0) {
+            blocks.push(li);
+          }
+        }
+      } else if (
+        tag === 'h1' ||
+        tag === 'h2' ||
+        tag === 'h3' ||
+        tag === 'p' ||
+        tag === 'li' ||
+        tag === 'pre'
+      ) {
+        if ((child.textContent ?? '').trim().length > 0) {
+          blocks.push(child);
+        }
       } else {
         blocks.push(...this.collectBlockElements(child));
       }

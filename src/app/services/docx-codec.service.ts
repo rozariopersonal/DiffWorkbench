@@ -333,11 +333,18 @@ export class DocxCodecService {
   }
 
   private derivePageTitle(group: ParsedBodyItem[], pageNum: number): string {
-    const headingItem = group.find((it) => it.html.startsWith('<h2>'));
+    const headingItem = group.find((it) => it.html.startsWith('<h2>') || it.html.startsWith('<h1>'));
     if (headingItem) {
       const text = headingItem.html.replace(/<[^>]+>/g, '').trim();
       if (text) {
-        return `Page ${pageNum} — ${text.slice(0, 38)}`;
+        return text.length > 48 ? `${text.slice(0, 48).trimEnd()}…` : text;
+      }
+    }
+    const firstItem = group.find((it) => it.html.trim().length > 0);
+    if (firstItem) {
+      const text = firstItem.html.replace(/<[^>]+>/g, '').trim();
+      if (text) {
+        return text.length > 48 ? `${text.slice(0, 48).trimEnd()}…` : text;
       }
     }
     return `Page ${pageNum}`;

@@ -4,7 +4,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   isElectron: true,
   loadState: () => ipcRenderer.invoke('db:loadState'),
   saveState: (state) => ipcRenderer.invoke('db:saveState', state),
-  openDocxFile: () => ipcRenderer.invoke('dialog:openDocx'),
+  openDocumentFile: () => ipcRenderer.invoke('dialog:openDocument'),
   saveDocxFile: (defaultName, base64) =>
     ipcRenderer.invoke('dialog:saveDocx', { defaultName, base64 }),
   getAppInfo: () => ipcRenderer.invoke('app:info'),

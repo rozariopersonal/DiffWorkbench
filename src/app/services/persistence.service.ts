@@ -5,7 +5,7 @@ import { PersistedAppState } from '../models/editor.models';
 export class PersistenceService {
   private readonly dbName = 'proofdiff-browser-db';
   private readonly storeName = 'state';
-  private readonly stateKey = 'app-state-v1';
+  private readonly stateKey = 'app-state-v2';
 
   get isElectron(): boolean {
     return Boolean(window.electronAPI?.isElectron);

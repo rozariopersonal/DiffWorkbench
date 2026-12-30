@@ -41,32 +41,37 @@ export class App {
   importDialogVisible = false;
   importTargetMode: 'new-workspace' | 'existing-workspace' = 'new-workspace';
   importWorkspaceName = '';
-  importExistingWorkspaceId = 'ws-editorial';
+  importExistingWorkspaceId = '';
   importFileName = '';
   importFileBase64 = '';
+  importFileText: string | undefined;
   importing = false;
 
   openImportDialog(): void {
     this.importExistingWorkspaceId = this.state.activeWorkspaceId();
+    this.importTargetMode =
+      this.state.workspaces().length === 0 ? 'new-workspace' : this.importTargetMode;
     this.importFileName = '';
     this.importFileBase64 = '';
+    this.importFileText = undefined;
     this.importWorkspaceName = '';
     this.importDialogVisible = true;
   }
 
-  async onBrowseDocx(): Promise<void> {
+  async onBrowseDocument(): Promise<void> {
     if (window.electronAPI?.isElectron) {
-      const picked = await window.electronAPI.openDocxFile();
+      const picked = await window.electronAPI.openDocumentFile();
       if (picked) {
         this.importFileName = picked.fileName;
         this.importFileBase64 = picked.base64;
+        this.importFileText = picked.text;
         if (!this.importWorkspaceName) {
-          this.importWorkspaceName = picked.fileName.replace(/\.docx$/i, '');
+          this.importWorkspaceName = picked.fileName.replace(/\.(md|markdown|docx)$/i, '');
         }
       }
       return;
     }
-    const input = document.getElementById('docx-file-picker') as HTMLInputElement | null;
+    const input = document.getElementById('document-file-picker') as HTMLInputElement | null;
     input?.click();
   }
 
@@ -77,19 +82,23 @@ export class App {
 
     this.importFileName = file.name;
     this.importFileBase64 = await this.docxCodec.fileToBase64(file);
+    this.importFileText = /\.(md|markdown)$/i.test(file.name) ? await file.text() : undefined;
     if (!this.importWorkspaceName) {
-      this.importWorkspaceName = file.name.replace(/\.docx$/i, '');
+      this.importWorkspaceName = file.name.replace(/\.(md|markdown|docx)$/i, '');
     }
     input.value = '';
   }
 
   async confirmImport(): Promise<void> {
-    if (!this.importFileBase64 || !this.importFileName) return;
+    if ((!this.importFileBase64 && this.importFileText === undefined) || !this.importFileName) {
+      return;
+    }
     this.importing = true;
     try {
-      const pageCount = await this.state.importRealDocx({
+      const pageCount = await this.state.importDocument({
         fileName: this.importFileName,
         base64: this.importFileBase64,
+        text: this.importFileText,
         targetMode: this.importTargetMode,
         workspaceName: this.importWorkspaceName,
         existingWorkspaceId: this.importExistingWorkspaceId,
@@ -97,15 +106,15 @@ export class App {
       this.importDialogVisible = false;
       this.messageService.add({
         severity: 'success',
-        summary: 'Word Document Imported',
-        detail: `Split "${this.importFileName}" into ${pageCount} formatted page${pageCount === 1 ? '' : 's'}.`,
+        summary: 'Document Imported',
+        detail: `Split "${this.importFileName}" into ${pageCount} page${pageCount === 1 ? '' : 's'}.`,
         life: 2800,
       });
     } catch (err) {
       this.messageService.add({
         severity: 'error',
         summary: 'Import Failed',
-        detail: err instanceof Error ? err.message : 'Unable to parse .docx file.',
+        detail: err instanceof Error ? err.message : 'Unable to parse file.',
         life: 3500,
       });
     } finally {

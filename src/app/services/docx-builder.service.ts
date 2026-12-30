@@ -26,12 +26,17 @@ export class DocxBuilderService {
         if (tag === 'h1' || tag === 'h2' || tag === 'h3') {
           paragraphs.push(
             new Paragraph({
-              heading: tag === 'h1' ? HeadingLevel.HEADING_1 : HeadingLevel.HEADING_2,
+              heading:
+                tag === 'h1'
+                  ? HeadingLevel.HEADING_1
+                  : tag === 'h2'
+                    ? HeadingLevel.HEADING_2
+                    : HeadingLevel.HEADING_3,
               spacing: { before: 160, after: 120 },
               children: this.extractRuns(el, { bold: true, italics: false, underline: false }),
             })
           );
-        } else if (tag === 'ul' || tag === 'ol') {
+        } else if (tag === 'ul') {
           const items = Array.from(el.querySelectorAll('li'));
           for (const li of items) {
             paragraphs.push(
@@ -42,6 +47,40 @@ export class DocxBuilderService {
               })
             );
           }
+        } else if (tag === 'ol') {
+          const items = Array.from(el.querySelectorAll('li'));
+          items.forEach((li, idx) => {
+            paragraphs.push(
+              new Paragraph({
+                spacing: { after: 100 },
+                children: [
+                  new TextRun({ text: `${idx + 1}. ` }),
+                  ...this.extractRuns(li, { bold: false, italics: false, underline: false }),
+                ],
+              })
+            );
+          });
+        } else if (tag === 'blockquote') {
+          paragraphs.push(
+            new Paragraph({
+              indent: { left: 480 },
+              spacing: { after: 140 },
+              children: this.extractRuns(el, { bold: false, italics: true, underline: false }),
+            })
+          );
+        } else if (tag === 'pre') {
+          paragraphs.push(
+            new Paragraph({
+              spacing: { after: 140 },
+              children: [
+                new TextRun({
+                  text: el.textContent ?? '',
+                  font: 'Consolas',
+                  size: 20,
+                }),
+              ],
+            })
+          );
         } else {
           paragraphs.push(
             new Paragraph({

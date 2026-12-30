@@ -25,20 +25,18 @@ export interface DiffHunk {
   segments: DiffSegment[];
   originalFragment: string;
   acceptedFragment: string;
-  /** True when Corrected has a newly added block not present in Source */
   kind?: 'inline' | 'added-block' | 'removed-block';
-  blockTag?: 'h2' | 'p' | 'li';
+  blockTag?: 'h1' | 'h2' | 'h3' | 'p' | 'li' | 'blockquote' | 'pre';
 }
 
 export interface EditorPage {
   id: string;
   title: string;
   pageNumber: number;
-  sourceOrigin: 'DOCX' | 'PDF' | 'Manual';
+  sourceOrigin: 'MD' | 'DOCX' | 'PDF' | 'Manual';
   sourceHtml: string;
   correctedHtml: string;
   manualFinalHtml?: string;
-  /** Inclusive start and exclusive end index into original word/document.xml body elements */
   docxParaStart?: number;
   docxParaEnd?: number;
   hunks: DiffHunk[];
@@ -71,7 +69,7 @@ export interface ElectronBridge {
   isElectron: boolean;
   loadState: () => Promise<PersistedAppState | null>;
   saveState: (state: PersistedAppState) => Promise<boolean>;
-  openDocxFile: () => Promise<{ fileName: string; base64: string } | null>;
+  openDocumentFile: () => Promise<{ fileName: string; base64: string; text?: string } | null>;
   saveDocxFile: (defaultName: string, base64: string) => Promise<{ filePath: string } | null>;
   getAppInfo: () => Promise<{ version: string; dbPath: string; platform: string }>;
 }
