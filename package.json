@@ -1,12 +1,66 @@
 {
   "name": "text-diff-editor",
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "ProofDiff — Desktop Proofreading & DOCX Diff Editor",
+  "author": "Arul Rozario <rozariopersonal@users.noreply.github.com>",
+  "homepage": "https://github.com/rozariopersonal/text-diff-editor",
+  "main": "electron/main.cjs",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
+    "build:electron": "ng build --base-href ./",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "electron:dev": "concurrently \"ng serve --port 4200\" \"wait-on http://localhost:4200 && ELECTRON_START_URL=http://localhost:4200 electron .\"",
+    "electron:pack": "npm run build:electron && electron-builder --dir",
+    "electron:dist": "npm run build:electron && electron-builder --linux AppImage deb"
+  },
+  "build": {
+    "appId": "com.proofdiff.desktop",
+    "productName": "ProofDiff",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/text-diff-editor/browser/**/*",
+      "electron/**/*"
+    ],
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "maintainer": "Arul Rozario <rozariopersonal@users.noreply.github.com>",
+      "category": "Office",
+      "desktop": {
+        "entry": {
+          "Name": "ProofDiff",
+          "Comment": "Proofreading & DOCX Diff Editor"
+        }
+      },
+      "artifactName": "${productName}-${version}-${arch}.${ext}"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "${productName}-Setup-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ]
+    }
   },
   "prettier": {
     "printWidth": 100,
@@ -29,15 +83,29 @@
     "@angular/forms": "^21.0.0",
     "@angular/platform-browser": "^21.0.0",
     "@angular/router": "^21.0.0",
+    "@primeuix/themes": "^3.1.1",
+    "diff": "^10.0.1",
+    "docx": "^9.22.0",
+    "docx-preview": "^0.4.1",
+    "jszip": "^3.10.2",
+    "primeicons": "^8.1.0",
+    "primeng": "^21.1.10",
+    "quill": "^2.0.3",
     "rxjs": "~7.8.0",
+    "sql.js": "^1.17.0",
     "tslib": "^2.3.0"
   },
   "devDependencies": {
     "@angular/build": "^21.0.3",
     "@angular/cli": "^21.0.3",
     "@angular/compiler-cli": "^21.0.0",
+    "@types/diff": "^7.0.2",
+    "concurrently": "^10.1.0",
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0",
     "jsdom": "^27.1.0",
     "typescript": "~5.9.2",
-    "vitest": "^4.0.8"
+    "vitest": "^4.0.8",
+    "wait-on": "^9.5.1"
   }
 }

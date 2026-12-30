@@ -1,0 +1,80 @@
+<header class="topbar">
+  <div class="topbar-left">
+    <p-button
+      icon="pi pi-bars"
+      [text]="true"
+      severity="secondary"
+      size="small"
+      (onClick)="state.toggleSidebar()"
+      pTooltip="Toggle Sidebar"
+      tooltipPosition="bottom"
+      ariaLabel="Toggle Sidebar"
+    />
+
+    <div class="brand">
+      <span class="brand-badge">PD</span>
+      <span class="brand-title">ProofDiff</span>
+    </div>
+
+    <span class="v-divider"></span>
+
+    <div class="breadcrumb-trail" aria-label="Active Page Breadcrumb">
+      <span class="crumb-item">{{ state.activeWorkspace().name }}</span>
+      <i class="pi pi-angle-right crumb-sep"></i>
+      <span class="crumb-item">{{ state.activeProject()?.name }}</span>
+      <i class="pi pi-angle-right crumb-sep"></i>
+      <span class="crumb-active">{{ state.activePage()?.title }}</span>
+    </div>
+  </div>
+
+  <div class="topbar-center">
+    <div class="stat-pills">
+      <span class="stat-pill stat-del">-{{ state.diffStats().removedWords }} removed</span>
+      <span class="stat-pill stat-add">+{{ state.diffStats().addedWords }} added</span>
+      <span class="stat-pill stat-pending">{{ state.diffStats().pending }} pending</span>
+    </div>
+  </div>
+
+  <div class="topbar-right">
+    <p-button
+      label="Accept All"
+      icon="pi pi-check-circle"
+      severity="success"
+      [outlined]="true"
+      size="small"
+      (onClick)="onAcceptAll()"
+    />
+    <p-button
+      label="Reject All"
+      icon="pi pi-times-circle"
+      severity="danger"
+      [outlined]="true"
+      size="small"
+      (onClick)="onRejectAll()"
+    />
+    <p-button
+      label="Import .docx"
+      icon="pi pi-upload"
+      severity="secondary"
+      [outlined]="true"
+      size="small"
+      (onClick)="importDocxClick.emit()"
+    />
+    <p-button
+      label="Export .docx"
+      icon="pi pi-download"
+      size="small"
+      (onClick)="onExportDocx()"
+    />
+    <p-button
+      [icon]="state.darkMode() ? 'pi pi-sun' : 'pi pi-moon'"
+      [text]="true"
+      severity="secondary"
+      size="small"
+      (onClick)="state.toggleTheme()"
+      pTooltip="Toggle Light/Dark Theme"
+      tooltipPosition="bottom"
+      ariaLabel="Toggle Light/Dark Theme"
+    />
+  </div>
+</header>

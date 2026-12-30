@@ -1,0 +1,295 @@
+@if (state.activePage(); as page) {
+  <p-splitter
+    [panelSizes]="[36, 32, 32]"
+    [minSizes]="[24, 22, 22]"
+    [gutterSize]="6"
+    class="workbench-splitter"
+  >
+    <!-- COLUMN 1: CORRECTED (TOP) + SOURCE (BOTTOM) WITH SCROLL SYNC -->
+    <ng-template pTemplate="panel">
+      <div class="stacked-column">
+        <p-splitter
+          layout="vertical"
+          [panelSizes]="[50, 50]"
+          [minSizes]="[25, 25]"
+          [gutterSize]="6"
+          class="vertical-splitter"
+        >
+          <!-- TOP PANE: CORRECTED TEXT (.docx plugin) -->
+          <ng-template pTemplate="panel">
+            <section class="panel" aria-labelledby="corrected-panel-title">
+              <div class="panel-header">
+                <div class="panel-title-group">
+                  <span class="panel-step step-corrected">A</span>
+                  <div class="panel-title-text">
+                    <h2 id="corrected-panel-title" class="panel-title">Corrected Text</h2>
+                  </div>
+                </div>
+                <div class="panel-meta">
+                  <span class="word-badge">{{ correctedWordCount() }} words</span>
+                  <p-button
+                    [icon]="scrollSyncEnabled() ? 'pi pi-link' : 'pi pi-ban'"
+                    [label]="scrollSyncEnabled() ? 'Sync' : 'Unsynced'"
+                    size="small"
+                    [outlined]="true"
+                    [severity]="scrollSyncEnabled() ? 'success' : 'secondary'"
+                    (onClick)="toggleScrollSync()"
+                    pTooltip="Toggle vertical scroll sync with Source"
+                  />
+                  <p-button
+                    label="Paste"
+                    icon="pi pi-clipboard"
+                    size="small"
+                    [text]="true"
+                    severity="secondary"
+                    (onClick)="openPasteDialog('corrected')"
+                    pTooltip="Paste or edit Corrected text"
+                  />
+                </div>
+              </div>
+
+              <app-docx-surface
+                #correctedSurface
+                [htmlContent]="page.correctedHtml"
+                [highlightPhrase]="correctedHighlightPhrase()"
+                highlightKind="corrected"
+                [editable]="true"
+                (htmlEdited)="onCorrectedEdited($event)"
+                (viewportScroll)="onCorrectedScroll()"
+              />
+            </section>
+          </ng-template>
+
+          <!-- BOTTOM PANE: SOURCE TEXT (.docx plugin, read-only) -->
+          <ng-template pTemplate="panel">
+            <section class="panel" aria-labelledby="source-panel-title">
+              <div class="panel-header">
+                <div class="panel-title-group">
+                  <span class="panel-step step-source">B</span>
+                  <div class="panel-title-text">
+                    <h2 id="source-panel-title" class="panel-title">Source Text</h2>
+                  </div>
+                </div>
+                <div class="panel-meta">
+                  <p-tag [value]="page.sourceOrigin" severity="secondary" />
+                  <span class="word-badge">{{ sourceWordCount() }} words</span>
+                </div>
+              </div>
+
+              <app-docx-surface
+                #sourceSurface
+                [htmlContent]="page.sourceHtml"
+                [highlightPhrase]="sourceHighlightPhrase()"
+                highlightKind="source"
+                [editable]="false"
+                (viewportScroll)="onSourceScroll()"
+              />
+            </section>
+          </ng-template>
+        </p-splitter>
+      </div>
+    </ng-template>
+
+    <!-- COLUMN 2: DIFF REVIEW STREAM (CLICK TO HIGHLIGHT IN-PLACE) -->
+    <ng-template pTemplate="panel">
+      <section class="panel panel-middle" aria-labelledby="diff-panel-title">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <span class="panel-step step-diff">2</span>
+            <div class="panel-title-text">
+              <h2 id="diff-panel-title" class="panel-title">Diff Review</h2>
+              <span class="panel-subtitle">Click a diff to highlight Source &amp; Corrected</span>
+            </div>
+          </div>
+          <div class="panel-meta">
+            <span class="word-badge">{{ page.hunks.length }} diffs</span>
+          </div>
+        </div>
+
+        <div class="diff-toolbar">
+          <div class="diff-legend">
+            <span class="legend-chip"><span class="diff-removed">removed</span></span>
+            <span class="legend-chip"><span class="diff-added">added</span></span>
+          </div>
+          <div class="diff-filter-pills">
+            <button
+              type="button"
+              class="filter-pill"
+              [class.is-active]="diffFilter() === 'all'"
+              (click)="setFilter('all')"
+            >
+              All ({{ page.hunks.length }})
+            </button>
+            <button
+              type="button"
+              class="filter-pill"
+              [class.is-active]="diffFilter() === 'pending'"
+              (click)="setFilter('pending')"
+            >
+              Pending ({{ state.diffStats().pending }})
+            </button>
+            <button
+              type="button"
+              class="filter-pill"
+              [class.is-active]="diffFilter() === 'accepted'"
+              (click)="setFilter('accepted')"
+            >
+              Accepted ({{ state.diffStats().accepted }})
+            </button>
+          </div>
+        </div>
+
+        <div class="diff-stream">
+          @for (hunk of visibleHunks(); track hunk.id) {
+            <article
+              class="diff-card"
+              [class.is-selected]="selectedHunkId() === hunk.id"
+              [class.is-accepted]="hunk.status === 'accepted'"
+              [class.is-rejected]="hunk.status === 'rejected'"
+              (click)="selectHunk(hunk)"
+              tabindex="0"
+              (keydown.enter)="selectHunk(hunk)"
+            >
+              <div class="diff-card-header">
+                <span class="diff-section-label">
+                  @if (selectedHunkId() === hunk.id) {
+                    <i class="pi pi-bullseye active-pin"></i>
+                  }
+                  {{ hunk.sectionLabel }}
+                </span>
+                <p-tag
+                  [value]="statusLabel(hunk.status)"
+                  [severity]="statusSeverity(hunk.status)"
+                  [rounded]="true"
+                />
+              </div>
+
+              <div class="diff-card-body">
+                @for (seg of hunk.segments; track $index) {
+                  @if (seg.type === 'removed') {
+                    <span class="diff-removed">{{ seg.text }}</span>
+                  } @else if (seg.type === 'added') {
+                    <span class="diff-added">{{ seg.text }}</span>
+                  } @else {
+                    <span>{{ seg.text }}</span>
+                  }
+                }
+              </div>
+
+              <div class="diff-card-actions">
+                <p-button
+                  label="Accept"
+                  icon="pi pi-check"
+                  size="small"
+                  severity="success"
+                  [outlined]="hunk.status !== 'accepted'"
+                  (onClick)="onAcceptHunk(hunk.id, $event)"
+                />
+                <p-button
+                  label="Reject"
+                  icon="pi pi-times"
+                  size="small"
+                  severity="danger"
+                  [outlined]="hunk.status !== 'rejected'"
+                  (onClick)="onRejectHunk(hunk.id, $event)"
+                />
+                @if (hunk.status !== 'pending') {
+                  <p-button
+                    label="Reset"
+                    icon="pi pi-refresh"
+                    size="small"
+                    [text]="true"
+                    severity="secondary"
+                    (onClick)="onResetHunk(hunk.id, $event)"
+                  />
+                }
+              </div>
+            </article>
+          } @empty {
+            <div class="diff-empty">
+              <i class="pi pi-check-circle"></i>
+              <p>No diffs match the selected filter.</p>
+            </div>
+          }
+        </div>
+      </section>
+    </ng-template>
+
+    <!-- COLUMN 3: FINAL PAGE (.docx plugin) -->
+    <ng-template pTemplate="panel">
+      <section class="panel" aria-labelledby="output-panel-title">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <span class="panel-step step-output">3</span>
+            <div class="panel-title-text">
+              <h2 id="output-panel-title" class="panel-title">Final Page</h2>
+            </div>
+          </div>
+          <div class="panel-meta">
+            @if (state.hasManualFinalEdits()) {
+              <p-button
+                label="Reset"
+                icon="pi pi-history"
+                size="small"
+                [text]="true"
+                severity="warn"
+                (onClick)="onResetFinalEdits()"
+                pTooltip="Discard manual edits and resync from accepted diffs"
+              />
+            }
+            <p-button
+              [icon]="state.showFinalTrackChanges() ? 'pi pi-eye' : 'pi pi-eye-slash'"
+              [label]="state.showFinalTrackChanges() ? 'Changes: On' : 'Changes: Off'"
+              size="small"
+              [outlined]="true"
+              [severity]="state.showFinalTrackChanges() ? 'success' : 'secondary'"
+              (onClick)="state.toggleFinalTrackChanges()"
+              pTooltip="Toggle red strikethrough (old) and green text (new) for accepted changes"
+            />
+            <span class="word-badge">{{ outputWordCount() }} words</span>
+            <p-button
+              icon="pi pi-copy"
+              size="small"
+              [text]="true"
+              severity="secondary"
+              (onClick)="onCopyOutput()"
+              pTooltip="Copy final formatted text"
+              ariaLabel="Copy final formatted text"
+            />
+          </div>
+        </div>
+
+        <app-docx-surface
+          [htmlContent]="state.finalOutputHtml()"
+          highlightKind="final"
+          [editable]="true"
+          (htmlEdited)="onFinalEdited($event)"
+        />
+      </section>
+    </ng-template>
+  </p-splitter>
+}
+
+<p-dialog
+  [header]="pasteTarget === 'corrected' ? 'Paste / Edit Corrected Text' : 'Edit Source Text'"
+  [(visible)]="pasteDialogVisible"
+  [modal]="true"
+  [style]="{ width: '540px' }"
+  [dismissableMask]="true"
+>
+  <div class="paste-dialog-body">
+    <p class="paste-hint">
+      Paste plain or paragraph-separated text below to update the rendered <code>.docx</code> pane.
+    </p>
+    <textarea
+      class="paste-textarea"
+      rows="10"
+      [(ngModel)]="pasteDraftText"
+      aria-label="Document text input"
+    ></textarea>
+  </div>
+  <ng-template #footer>
+    <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="pasteDialogVisible = false" />
+    <p-button label="Apply to DOCX View" icon="pi pi-check" (onClick)="applyPastedText()" />
+  </ng-template>
+</p-dialog>

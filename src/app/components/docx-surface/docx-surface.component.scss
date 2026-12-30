@@ -1,0 +1,173 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.docx-format-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px;
+  background: var(--surface-muted);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.fmt-group {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+
+.fmt-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  min-width: 26px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.fmt-btn:hover {
+  background: var(--surface-bg);
+  color: var(--text-primary);
+  border-color: var(--border-subtle);
+}
+
+.fmt-sep {
+  width: 1px;
+  height: 14px;
+  background: var(--border-subtle);
+  margin: 0 3px;
+}
+
+.editable-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+  white-space: nowrap;
+}
+
+.editable-pill.is-focused {
+  background: rgba(16, 185, 129, 0.22);
+  box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.35);
+}
+
+.docx-viewport {
+  flex: 1 1 0;
+  min-height: 0;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 10px;
+  background: var(--app-bg);
+}
+
+.docx-host {
+  width: 100%;
+}
+
+:host ::ng-deep .docx-sheet-wrapper {
+  background: transparent !important;
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+:host ::ng-deep .docx-sheet-wrapper > section.docx-sheet {
+  width: 100% !important;
+  min-height: auto !important;
+  padding: 20px 24px !important;
+  margin: 0 !important;
+  background: var(--surface-bg) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: 8px;
+  box-shadow: var(--page-shadow) !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+:host ::ng-deep section.docx-sheet article[contenteditable='true'] {
+  outline: none;
+  cursor: text;
+}
+
+:host ::ng-deep section.docx-sheet:has(article[contenteditable='true']:focus) {
+  border-color: #10b981 !important;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.18) !important;
+}
+
+:host ::ng-deep section.docx-sheet p,
+:host ::ng-deep section.docx-sheet li {
+  color: var(--text-primary);
+  font-size: 14.5px !important;
+  line-height: 1.65 !important;
+}
+
+:host ::ng-deep section.docx-sheet span {
+  font-size: 14.5px !important;
+  line-height: 1.65 !important;
+}
+
+:host ::ng-deep section.docx-sheet span:not([style*="color"]) {
+  color: var(--text-primary);
+}
+
+:host ::ng-deep section.docx-sheet h1,
+:host ::ng-deep section.docx-sheet h2,
+:host ::ng-deep section.docx-sheet h1 span,
+:host ::ng-deep section.docx-sheet h2 span {
+  color: var(--text-primary) !important;
+  font-family: 'Inter', -apple-system, sans-serif !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+}
+
+/* In-place highlight when clicking a diff item */
+:host ::ng-deep mark.docx-inplace-mark {
+  border-radius: 4px;
+  padding: 1px 3px;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+:host ::ng-deep mark.docx-inplace-source {
+  background-color: rgba(239, 68, 68, 0.22) !important;
+  color: #b91c1c !important;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.35);
+}
+
+:host ::ng-deep mark.docx-inplace-corrected {
+  background-color: rgba(34, 197, 94, 0.28) !important;
+  color: #14532d !important;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.4);
+}
+
+html.app-dark :host ::ng-deep mark.docx-inplace-source {
+  background-color: rgba(248, 113, 113, 0.28) !important;
+  color: #fecaca !important;
+}
+
+html.app-dark :host ::ng-deep mark.docx-inplace-corrected {
+  background-color: rgba(34, 197, 94, 0.32) !important;
+  color: #bbf7d0 !important;
+}

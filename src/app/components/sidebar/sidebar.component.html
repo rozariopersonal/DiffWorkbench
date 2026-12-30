@@ -1,0 +1,92 @@
+<aside class="sidebar" aria-label="Workspace Explorer">
+  <div class="sidebar-header">
+    <span class="sidebar-heading">Explorer</span>
+    <p-button
+      label="Space"
+      icon="pi pi-plus"
+      size="small"
+      [outlined]="true"
+      severity="secondary"
+      (onClick)="openNewWorkspace()"
+      pTooltip="New Workspace"
+    />
+  </div>
+
+  <div class="sidebar-tree-wrap">
+    <p-tree
+      [value]="treeNodes()"
+      selectionMode="single"
+      [selection]="selectedNode()"
+      (onNodeSelect)="onNodeSelect($event)"
+      (onNodeExpand)="onNodeExpand($event.node.key!)"
+      (onNodeCollapse)="onNodeCollapse($event.node.key!)"
+      styleClass="workspace-tree"
+    >
+      <ng-template let-node pTemplate="default">
+        <div class="tree-row" [class.tree-row-page]="node.data?.kind === 'page'">
+          <span class="tree-label" [title]="node.label">{{ node.label }}</span>
+
+          @if (node.data?.kind === 'workspace') {
+            <button
+              type="button"
+              class="tree-action-btn"
+              title="New Project"
+              (click)="openNewProject(node.data.workspaceId, $event)"
+            >
+              <i class="pi pi-plus"></i>
+            </button>
+          }
+
+          @if (node.data?.kind === 'project') {
+            <button
+              type="button"
+              class="tree-action-btn"
+              title="Add Page"
+              (click)="openNewPage(node.data.workspaceId, node.data.projectId, $event)"
+            >
+              <i class="pi pi-plus"></i>
+            </button>
+          }
+
+          @if (node.data?.kind === 'page' && node.data.pendingCount > 0) {
+            <span class="pending-dot" [title]="node.data.pendingCount + ' pending diffs'">
+              {{ node.data.pendingCount }}
+            </span>
+          }
+        </div>
+      </ng-template>
+    </p-tree>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="storage-pill">
+      <i class="pi pi-database"></i>
+      <span>{{ state.storageLabel() }}</span>
+    </div>
+  </div>
+</aside>
+
+<p-dialog
+  [header]="dialogTitle"
+  [(visible)]="dialogVisible"
+  [modal]="true"
+  [style]="{ width: '380px' }"
+  [dismissableMask]="true"
+>
+  <div class="dialog-form">
+    <label for="create-item-input" class="field-label">Name</label>
+    <input
+      id="create-item-input"
+      type="text"
+      pInputText
+      [(ngModel)]="dialogInput"
+      [placeholder]="dialogPlaceholder"
+      (keydown.enter)="submitDialog()"
+      autofocus
+    />
+  </div>
+  <ng-template #footer>
+    <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="dialogVisible = false" />
+    <p-button label="Create" icon="pi pi-check" (onClick)="submitDialog()" [disabled]="!dialogInput.trim()" />
+  </ng-template>
+</p-dialog>
