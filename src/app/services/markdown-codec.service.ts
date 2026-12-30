@@ -39,6 +39,27 @@ export class MarkdownCodecService {
     return this.turndown.turndown(html).trim();
   }
 
+  buildProofreadingPrompt(markdownText: string, pageTitle?: string): string {
+    const sourceMd = (markdownText ?? '').trim();
+    const fence = sourceMd.includes('```') ? '````' : '```';
+    const titleLine = pageTitle?.trim() ? `Page title: ${pageTitle.trim()}\n\n` : '';
+
+    return [
+      'You are an expert proofreader and copyeditor. Carefully proofread the following Markdown page and correct all kinds of errors—including spelling, typos, grammar, punctuation, diacritics/orthography, capitalization, spacing, Markdown/formatting mistakes, awkward phrasing, word choice, and consistency—while staying in the exact language of the source text.',
+      '',
+      'Strict requirements:',
+      '1. Preserve the exact original meaning, tone, structure, headings, lists, paragraph breaks, and Markdown formatting. Only change what is needed to fix errors.',
+      '2. First, output the complete proofread text as exact Markdown inside a single copyable fenced code block (` ```markdown ... ``` `) with nothing else inside that block so it can be copied directly.',
+      '3. Immediately after the code block, render a Markdown table listing every correction you made using these columns:',
+      '| # | Original | Corrected | Error Type | Reason |',
+      '',
+      `${titleLine}Source page Markdown:`,
+      `${fence}markdown`,
+      sourceMd,
+      fence,
+    ].join('\n');
+  }
+
   looksLikeMarkdown(text: string): boolean {
     if (!text) return false;
     return (

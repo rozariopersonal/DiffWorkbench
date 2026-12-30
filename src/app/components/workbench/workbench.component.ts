@@ -205,8 +205,17 @@ export class WorkbenchComponent {
   }
 
   onCopySource(): void {
-    const html = this.state.activePage()?.sourceHtml ?? '';
-    this.copyHtmlAsMarkdown(html, 'Source text');
+    const page = this.state.activePage();
+    if (!page) return;
+    const sourceMarkdown = this.markdownCodec.htmlToMarkdown(page.sourceHtml);
+    const promptText = this.markdownCodec.buildProofreadingPrompt(sourceMarkdown, page.title);
+    this.copyTextToClipboard(promptText);
+    this.messageService.add({
+      severity: 'success',
+      summary: 'Copied LLM Prompt & Source',
+      detail: 'Proofreading prompt and page Markdown copied to clipboard.',
+      life: 2200,
+    });
   }
 
   onCopyOutput(): void {
@@ -216,13 +225,37 @@ export class WorkbenchComponent {
 
   private copyHtmlAsMarkdown(html: string, label: string): void {
     const md = this.markdownCodec.htmlToMarkdown(html);
-    navigator.clipboard?.writeText(md).catch(() => {});
+    this.copyTextToClipboard(md);
     this.messageService.add({
       severity: 'success',
       summary: 'Copied Markdown',
       detail: `${label} copied to clipboard.`,
       life: 1800,
     });
+  }
+
+  private copyTextToClipboard(text: string): void {
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).catch(() => this.fallbackCopyText(text));
+      return;
+    }
+    this.fallbackCopyText(text);
+  }
+
+  private fallbackCopyText(text: string): void {
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+    } catch {
+      // Ignore clipboard fallback failures in restricted contexts
+    }
   }
 
   statusLabel(status: DiffStatus): string {

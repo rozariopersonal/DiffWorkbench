@@ -39,4 +39,17 @@ describe('MarkdownCodecService', () => {
     const blob = await docxBuilder.buildDocxBlobFromHtml(html);
     expect(blob.size).toBeGreaterThan(1000);
   });
+
+  it('builds an LLM proofreading prompt with Markdown block and corrections table instructions', () => {
+    const sourceMd = '# Draft Page\n\nThs is a smple paragraph with ```inline``` fences.';
+    const prompt = codec.buildProofreadingPrompt(sourceMd, 'Draft Page');
+
+    expect(prompt).toContain('proofread');
+    expect(prompt).toContain('all kinds of errors');
+    expect(prompt).toContain('fenced code block');
+    expect(prompt).toContain('| # | Original | Corrected | Error Type | Reason |');
+    expect(prompt).toContain('Page title: Draft Page');
+    expect(prompt).toContain('````markdown');
+    expect(prompt).toContain(sourceMd);
+  });
 });
