@@ -2,79 +2,85 @@
 
 :root {
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --app-bg: #eeebfb;
-  --app-bg-gradient: linear-gradient(180deg, #f3f0ff 0%, #eae3ff 100%);
-  --chrome-bg: #f6f3ff;
-  --surface-bg: #ffffff;
-  --surface-muted: #f4f0ff;
-  --tab-active-bg: #ffffff;
-  --border-subtle: #dcd3f7;
-  --border-strong: #c4b5fd;
-  --accent-primary: #7c3aed;
-  --accent-soft: rgba(124, 58, 237, 0.11);
-  --text-primary: #1a1628;
-  --text-secondary: #4e446b;
-  --text-muted: #786d96;
+  --app-bg: #c4c4c4;
+  --app-bg-gradient: #cecece;
+  --chrome-bg: #e1e1e1;
+  --surface-bg: #f5f5f5;
+  --surface-muted: #eaeaea;
+  --widget-bg: #dcdcdc;
+  --widget-hover: #d0d0d0;
+  --tab-active-bg: #efefef;
+  --border-subtle: #b0b0b0;
+  --border-strong: #8e8e8e;
+  --accent-primary: #4772b3;
+  --accent-active: #e68a00;
+  --accent-soft: rgba(71, 114, 179, 0.16);
+  --text-primary: #1a1a1a;
+  --text-secondary: #3a3a3a;
+  --text-muted: #646464;
 
-  --statusbar-bg: #4c1d95;
-  --statusbar-hover: #5b21b6;
-  --statusbar-text: #f5f3ff;
-  --statusbar-muted: #ddd6fe;
+  --statusbar-bg: #d4d4d4;
+  --statusbar-hover: #c4c4c4;
+  --statusbar-text: #1c1c1c;
+  --statusbar-muted: #4e4e4e;
 
   --diff-del-color: #dc2626;
-  --diff-del-bg: rgba(220, 38, 38, 0.08);
+  --diff-del-bg: rgba(220, 38, 38, 0.1);
   --diff-add-bg: #bbf7d0;
   --diff-add-color: #14532d;
 
-  --status-pending-bg: #efeafc;
-  --status-pending-color: #5b4f78;
-  --status-pending-border: #d8ccf5;
+  --status-pending-bg: #dedede;
+  --status-pending-color: #4a4a4a;
+  --status-pending-border: #b8b8b8;
   --status-progress-bg: #fef3c7;
   --status-progress-color: #b45309;
-  --status-progress-border: #fcd34d;
+  --status-progress-border: #f59e0b;
   --status-complete-bg: #dcfce7;
   --status-complete-color: #15803d;
-  --status-complete-border: #86efac;
+  --status-complete-border: #4ade80;
 
-  --page-shadow: 0 2px 6px rgba(76, 29, 149, 0.07), 0 1px 2px rgba(76, 29, 149, 0.04);
+  --page-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
 }
 
 html.app-dark {
-  --app-bg: #0d0919;
-  --app-bg-gradient: linear-gradient(180deg, #100b1e 0%, #090612 100%);
-  --chrome-bg: #151026;
-  --surface-bg: #18132a;
-  --surface-muted: #120d22;
-  --tab-active-bg: #1e1736;
-  --border-subtle: #2b2147;
-  --border-strong: #43346e;
-  --accent-primary: #a78bfa;
-  --accent-soft: rgba(167, 139, 250, 0.16);
-  --text-primary: #f5f3ff;
-  --text-secondary: #c4b8e6;
-  --text-muted: #8b7eb0;
+  --app-bg: #181818;
+  --app-bg-gradient: #1d1d1d;
+  --chrome-bg: #262626;
+  --surface-bg: #2b2b2b;
+  --surface-muted: #303030;
+  --widget-bg: #545454;
+  --widget-hover: #636363;
+  --tab-active-bg: #383838;
+  --border-subtle: #1d1d1d;
+  --border-strong: #454545;
+  --accent-primary: #4772b3;
+  --accent-active: #e68a00;
+  --accent-soft: rgba(71, 114, 179, 0.3);
+  --text-primary: #e6e6e6;
+  --text-secondary: #c0c0c0;
+  --text-muted: #8f8f8f;
 
-  --statusbar-bg: #3b0764;
-  --statusbar-hover: #4c1d95;
-  --statusbar-text: #f5f3ff;
-  --statusbar-muted: #c4b5fd;
+  --statusbar-bg: #181818;
+  --statusbar-hover: #2c2c2c;
+  --statusbar-text: #dcdcdc;
+  --statusbar-muted: #969696;
 
   --diff-del-color: #f87171;
-  --diff-del-bg: rgba(248, 113, 113, 0.14);
+  --diff-del-bg: rgba(248, 113, 113, 0.18);
   --diff-add-bg: rgba(34, 197, 94, 0.25);
   --diff-add-color: #bbf7d0;
 
-  --status-pending-bg: rgba(139, 126, 176, 0.16);
-  --status-pending-color: #c4b8e6;
-  --status-pending-border: rgba(167, 139, 250, 0.28);
-  --status-progress-bg: rgba(245, 158, 11, 0.18);
-  --status-progress-color: #fbbf24;
-  --status-progress-border: rgba(251, 191, 36, 0.35);
-  --status-complete-bg: rgba(34, 197, 94, 0.18);
+  --status-pending-bg: #3a3a3a;
+  --status-pending-color: #c2c2c2;
+  --status-pending-border: #4c4c4c;
+  --status-progress-bg: rgba(230, 138, 0, 0.2);
+  --status-progress-color: #ffb347;
+  --status-progress-border: rgba(230, 138, 0, 0.45);
+  --status-complete-bg: rgba(34, 197, 94, 0.2);
   --status-complete-color: #4ade80;
-  --status-complete-border: rgba(74, 222, 128, 0.35);
+  --status-complete-border: rgba(74, 222, 128, 0.38);
 
-  --page-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  --page-shadow: 0 2px 6px rgba(0, 0, 0, 0.42);
 }
 
 *,
@@ -191,20 +197,20 @@ html.app-dark .ql-snow .ql-picker {
   color: #a1a1aa;
 }
 
-/* Splitter gutters for resizing all panels */
+/* Blender workspace gutters between rounded regions */
 .p-splitter-gutter {
-  background: var(--border-subtle) !important;
+  background: var(--app-bg) !important;
   transition: background-color 0.15s ease;
 }
 
 .p-splitter-gutter:hover,
 .p-splitter-gutter:active {
-  background: #7c3aed !important;
+  background: var(--accent-primary) !important;
 }
 
 .p-splitter-gutter-handle {
-  background: var(--text-muted) !important;
-  opacity: 0.45;
+  background: var(--border-strong) !important;
+  opacity: 0.7;
   border-radius: 999px;
 }
 
@@ -348,9 +354,9 @@ html.app-dark .ql-snow .ql-picker {
 }
 
 .md-find-dialog-body .find-tool-btn.is-active {
-  background: var(--accent-primary, #7c3aed);
+  background: var(--accent-primary, #4772b3);
   color: #ffffff;
-  border-color: var(--accent-primary, #7c3aed);
+  border-color: var(--accent-primary, #4772b3);
 }
 
 .md-find-dialog-body .find-action-btn {
@@ -359,14 +365,14 @@ html.app-dark .ql-snow .ql-picker {
 }
 
 .md-find-dialog-body .find-action-primary {
-  background: var(--accent-primary, #7c3aed);
+  background: var(--accent-primary, #4772b3);
   color: #ffffff;
-  border-color: var(--accent-primary, #7c3aed);
+  border-color: var(--accent-primary, #4772b3);
 }
 
 .md-find-dialog-body .find-tool-btn:hover:not(:disabled),
 .md-find-dialog-body .find-action-btn:hover:not(:disabled) {
-  border-color: var(--accent-primary, #7c3aed);
+  border-color: var(--accent-primary, #4772b3);
 }
 
 .md-find-dialog-body .find-tool-btn:disabled,

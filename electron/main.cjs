@@ -14,7 +14,7 @@ function createMainWindow() {
     minHeight: 640,
     title: 'DiffWorkbench',
     icon: path.join(__dirname, 'icon.png'),
-    backgroundColor: '#f1ecff',
+    backgroundColor: '#1d1d1d',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,

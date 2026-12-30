@@ -107,20 +107,20 @@
   font-size: 10.5px;
   font-weight: 600;
   padding: 2px 7px;
-  border-radius: 999px;
-  background: rgba(124, 58, 237, 0.12);
-  color: #6d28d9;
+  border-radius: 4px;
+  background: rgba(71, 114, 179, 0.16);
+  color: #2f4b78;
   white-space: nowrap;
 }
 
 .editable-pill.is-focused {
-  background: rgba(124, 58, 237, 0.2);
-  box-shadow: 0 0 0 1px rgba(124, 58, 237, 0.35);
+  background: rgba(71, 114, 179, 0.24);
+  box-shadow: 0 0 0 1px rgba(71, 114, 179, 0.45);
 }
 
-html.app-dark .editable-pill {
-  background: rgba(167, 139, 250, 0.18);
-  color: #c4b5fd;
+:host-context(html.app-dark) .editable-pill {
+  background: rgba(71, 114, 179, 0.34);
+  color: #cfe0f7;
 }
 
 .md-viewport {
@@ -129,18 +129,18 @@ html.app-dark .editable-pill {
   height: 100%;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 10px;
-  background: var(--app-bg-gradient, var(--app-bg));
+  padding: 8px;
+  background: var(--surface-muted);
 }
 
 .md-sheet {
   width: 100%;
   min-height: 100%;
-  padding: 20px 24px;
+  padding: 18px 22px;
   background: var(--surface-bg);
   color: var(--text-primary);
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
   box-shadow: var(--page-shadow);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
   display: flex;
@@ -148,8 +148,8 @@ html.app-dark .editable-pill {
 }
 
 .md-sheet.is-focused {
-  border-color: #8b5cf6;
-  box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.2);
+  border-color: var(--accent-primary, #4772b3);
+  box-shadow: 0 0 0 2px rgba(71, 114, 179, 0.28);
 }
 
 .md-editor-host {
@@ -284,18 +284,18 @@ html.app-dark :host ::ng-deep .md-inplace-corrected {
 }
 
 :host ::ng-deep .md-find-active {
-  background-color: rgba(139, 92, 246, 0.28);
-  box-shadow: 0 0 0 2px #7c3aed;
+  background-color: rgba(230, 138, 0, 0.3);
+  box-shadow: 0 0 0 2px #e68a00;
   color: inherit;
 }
 
 html.app-dark :host ::ng-deep .md-find-match {
-  background-color: rgba(250, 204, 21, 0.25);
+  background-color: rgba(250, 204, 21, 0.24);
 }
 
 html.app-dark :host ::ng-deep .md-find-active {
-  background-color: rgba(167, 139, 250, 0.35);
-  box-shadow: 0 0 0 2px #a78bfa;
+  background-color: rgba(230, 138, 0, 0.38);
+  box-shadow: 0 0 0 2px #e68a00;
 }
 
 .md-raw-textarea {

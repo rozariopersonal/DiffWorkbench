@@ -23,7 +23,7 @@ export class AppStateService {
   readonly activeWorkspaceId = signal<string>('');
   readonly activeProjectId = signal<string>('');
   readonly activePageId = signal<string>('');
-  readonly darkMode = signal<boolean>(false);
+  readonly darkMode = signal<boolean>(true);
   readonly sidebarCollapsed = signal<boolean>(false);
   readonly showFinalTrackChanges = signal<boolean>(true);
   readonly commandPaletteOpen = signal<boolean>(false);
@@ -36,6 +36,7 @@ export class AppStateService {
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
+    document.documentElement.classList.toggle('app-dark', this.darkMode());
     void this.hydrateFromPersistence();
 
     effect(() => {

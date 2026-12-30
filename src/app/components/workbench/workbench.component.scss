@@ -37,7 +37,9 @@
   width: 100%;
   display: flex;
   flex-direction: column;
-  background: var(--app-bg);
+  background: var(--surface-muted);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -48,8 +50,8 @@
 }
 
 .panel-header {
-  min-height: 38px;
-  padding: 0 10px 0 0;
+  min-height: 34px;
+  padding: 0 8px 0 0;
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
@@ -64,7 +66,7 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 6px 12px;
+  padding: 5px 11px;
   background: var(--chrome-bg);
   border-right: 1px solid var(--border-subtle);
   border-top: 2px solid transparent;
@@ -214,43 +216,46 @@
 }
 
 .diff-filter-pills {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 1px;
+  background: var(--border-subtle);
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  overflow: hidden;
 }
 
 .filter-pill {
-  border: 1px solid var(--border-subtle);
-  background: var(--surface-bg);
-  color: var(--text-secondary);
+  border: none;
+  background: var(--widget-bg);
+  color: var(--text-primary);
   font-size: 11px;
   font-weight: 500;
   padding: 3px 8px;
-  border-radius: 999px;
+  border-radius: 0;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background 0.12s ease, color 0.12s ease;
 }
 
 .filter-pill.is-active {
-  background: var(--text-primary);
-  color: var(--surface-bg);
-  border-color: var(--text-primary);
+  background: var(--accent-primary);
+  color: #ffffff;
 }
 
 .diff-stream {
   flex: 1 1 auto;
   overflow-y: auto;
-  padding: 12px;
+  padding: 8px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .diff-card {
   background: var(--surface-bg);
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  padding: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  padding: 10px 12px;
   box-shadow: var(--page-shadow);
   cursor: pointer;
   transition: border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
@@ -261,8 +266,8 @@
 }
 
 .diff-card.is-selected {
-  border-color: #7c3aed;
-  box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.22);
+  border-color: var(--accent-active, #e68a00);
+  box-shadow: 0 0 0 2px rgba(230, 138, 0, 0.28);
 }
 
 .diff-card.is-accepted {
@@ -292,7 +297,7 @@
 }
 
 .active-pin {
-  color: #7c3aed;
+  color: var(--accent-active, #e68a00);
   font-size: 12px;
 }
 

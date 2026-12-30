@@ -7,20 +7,38 @@ import { MessageService } from 'primeng/api';
 
 import { routes } from './app.routes';
 
-export const PurpleAuraPreset = definePreset(Aura, {
+export const BlenderPreset = definePreset(Aura, {
   semantic: {
     primary: {
-      50: '{violet.50}',
-      100: '{violet.100}',
-      200: '{violet.200}',
-      300: '{violet.300}',
-      400: '{violet.400}',
-      500: '{violet.500}',
-      600: '{violet.600}',
-      700: '{violet.700}',
-      800: '{violet.800}',
-      900: '{violet.900}',
-      950: '{violet.950}',
+      50: '#eef3fa',
+      100: '#d7e3f4',
+      200: '#b3c9e9',
+      300: '#85a9db',
+      400: '#5680c2',
+      500: '#4772b3',
+      600: '#395c94',
+      700: '#2f4b78',
+      800: '#293f63',
+      900: '#253754',
+      950: '#182338',
+    },
+    colorScheme: {
+      dark: {
+        surface: {
+          0: '#ffffff',
+          50: '#f2f2f2',
+          100: '#dcdcdc',
+          200: '#bdbdbd',
+          300: '#9e9e9e',
+          400: '#7a7a7a',
+          500: '#545454',
+          600: '#3d3d3d',
+          700: '#303030',
+          800: '#262626',
+          900: '#1d1d1d',
+          950: '#141414',
+        },
+      },
     },
   },
 });
@@ -31,7 +49,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     providePrimeNG({
       theme: {
-        preset: PurpleAuraPreset,
+        preset: BlenderPreset,
         options: {
           darkModeSelector: '.app-dark',
         },
