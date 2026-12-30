@@ -51,7 +51,7 @@
               <app-docx-surface
                 #correctedSurface
                 [htmlContent]="page.correctedHtml"
-                [highlightPhrase]="correctedHighlightPhrase()"
+                [highlightTarget]="correctedHighlightTarget()"
                 highlightKind="corrected"
                 [editable]="true"
                 (htmlEdited)="onCorrectedEdited($event)"
@@ -79,7 +79,7 @@
               <app-docx-surface
                 #sourceSurface
                 [htmlContent]="page.sourceHtml"
-                [highlightPhrase]="sourceHighlightPhrase()"
+                [highlightTarget]="sourceHighlightTarget()"
                 highlightKind="source"
                 [editable]="false"
                 (viewportScroll)="onSourceScroll()"

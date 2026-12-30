@@ -12,6 +12,7 @@ import {
   signal,
 } from '@angular/core';
 import { renderAsync } from 'docx-preview';
+import { DiffHighlightTarget } from '../../models/editor.models';
 import { DocxBuilderService } from '../../services/docx-builder.service';
 
 @Component({
@@ -25,7 +26,7 @@ export class DocxSurfaceComponent implements OnChanges, OnDestroy {
   private readonly docxBuilder = inject(DocxBuilderService);
 
   @Input({ required: true }) htmlContent = '';
-  @Input() highlightPhrase: string | null = null;
+  @Input() highlightTarget: DiffHighlightTarget | null = null;
   @Input() highlightKind: 'source' | 'corrected' | 'final' = 'source';
   @Input() editable = false;
 
@@ -55,7 +56,7 @@ export class DocxSurfaceComponent implements OnChanges, OnDestroy {
       }
       this.skipNextRender = false;
       void this.renderDocx();
-    } else if (changes['highlightPhrase'] || changes['highlightKind']) {
+    } else if (changes['highlightTarget'] || changes['highlightKind']) {
       this.applyInPlaceHighlight();
     } else if (changes['editable']) {
       this.syncEditableAttr();
@@ -180,21 +181,34 @@ export class DocxSurfaceComponent implements OnChanges, OnDestroy {
     const host = this.docxHostRef.nativeElement;
     this.clearHighlights(host);
 
-    const phrase = this.highlightPhrase?.trim();
-    if (!phrase) return;
+    const target = this.highlightTarget;
+    const phrase = target?.phrase?.trim();
+    if (!target || !phrase) return;
 
-    const blocks = Array.from(host.querySelectorAll('p, li, h1, h2, h3, h4'));
-    let firstMark: HTMLElement | null = null;
+    const blocks = Array.from(host.querySelectorAll('p, li, h1, h2, h3, h4')).filter(
+      (el) => (el.textContent ?? '').trim().length > 0
+    ) as HTMLElement[];
 
-    for (const block of blocks) {
-      const mark = this.highlightPhraseInBlock(block as HTMLElement, phrase);
-      if (mark && !firstMark) {
-        firstMark = mark;
+    let mark: HTMLElement | null = null;
+
+    if (target.blockIndex >= 0 && target.blockIndex < blocks.length) {
+      mark = this.highlightTargetInBlock(blocks[target.blockIndex], target);
+    }
+
+    // Fallback ONLY if exact blockIndex didn't match: highlight at most ONE single block
+    if (!mark) {
+      for (const block of blocks) {
+        mark = this.highlightTargetInBlock(block, {
+          ...target,
+          start: -1,
+          end: -1,
+        });
+        if (mark) break;
       }
     }
 
-    if (firstMark) {
-      firstMark.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+    if (mark) {
+      mark.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
     }
   }
 
@@ -211,7 +225,10 @@ export class DocxSurfaceComponent implements OnChanges, OnDestroy {
     }
   }
 
-  private highlightPhraseInBlock(block: HTMLElement, phrase: string): HTMLElement | null {
+  private highlightTargetInBlock(
+    block: HTMLElement,
+    target: DiffHighlightTarget
+  ): HTMLElement | null {
     const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
     const segments: { node: Text; start: number; end: number }[] = [];
     let fullText = '';
@@ -230,13 +247,44 @@ export class DocxSurfaceComponent implements OnChanges, OnDestroy {
 
     if (!fullText) return null;
 
-    let matchStart = fullText.indexOf(phrase);
-    if (matchStart === -1) {
-      matchStart = fullText.toLowerCase().indexOf(phrase.toLowerCase());
-    }
-    if (matchStart === -1) return null;
+    const phrase = target.phrase;
+    const trimmedPhrase = phrase.trim();
+    if (!trimmedPhrase) return null;
 
-    const matchEnd = matchStart + phrase.length;
+    let matchStart = -1;
+    let matchEnd = -1;
+
+    // 1. Try exact character range if within bounds and matching target phrase
+    if (target.start >= 0 && target.end > target.start && target.end <= fullText.length) {
+      const exactSlice = fullText.slice(target.start, target.end);
+      if (exactSlice.toLowerCase() === phrase.toLowerCase()) {
+        matchStart = target.start;
+        matchEnd = target.end;
+      }
+    }
+
+    // 2. Otherwise pick the single occurrence in this block closest to target.start
+    if (matchStart === -1) {
+      const searchStr = trimmedPhrase;
+      const lowerText = fullText.toLowerCase();
+      const lowerSearch = searchStr.toLowerCase();
+      const occurrences: number[] = [];
+      let pos = lowerText.indexOf(lowerSearch);
+      while (pos !== -1) {
+        occurrences.push(pos);
+        pos = lowerText.indexOf(lowerSearch, pos + 1);
+      }
+      if (occurrences.length === 0) return null;
+
+      if (target.start >= 0) {
+        occurrences.sort(
+          (a, b) => Math.abs(a - target.start) - Math.abs(b - target.start)
+        );
+      }
+      matchStart = occurrences[0];
+      matchEnd = matchStart + searchStr.length;
+    }
+
     let firstCreatedMark: HTMLElement | null = null;
 
     for (let i = segments.length - 1; i >= 0; i--) {

@@ -14,7 +14,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { DialogModule } from 'primeng/dialog';
 import { MessageService } from 'primeng/api';
 import { AppStateService } from '../../services/app-state.service';
-import { DiffHunk, DiffStatus } from '../../models/editor.models';
+import { DiffHighlightTarget, DiffHunk, DiffStatus } from '../../models/editor.models';
 import { DocxSurfaceComponent } from '../docx-surface/docx-surface.component';
 
 @Component({
@@ -86,13 +86,27 @@ export class WorkbenchComponent {
     return this.state.activePage()?.hunks.find((h) => h.id === id) ?? null;
   });
 
-  readonly correctedHighlightPhrase = computed<string | null>(
-    () => this.selectedHunk()?.acceptedFragment ?? null
-  );
+  readonly correctedHighlightTarget = computed<DiffHighlightTarget | null>(() => {
+    const h = this.selectedHunk();
+    if (!h || h.kind === 'removed-block') return null;
+    return {
+      blockIndex: h.correctedBlockIndex ?? h.blockIndex,
+      start: h.correctedStart ?? -1,
+      end: h.correctedEnd ?? -1,
+      phrase: h.acceptedFragment,
+    };
+  });
 
-  readonly sourceHighlightPhrase = computed<string | null>(
-    () => this.selectedHunk()?.originalFragment ?? null
-  );
+  readonly sourceHighlightTarget = computed<DiffHighlightTarget | null>(() => {
+    const h = this.selectedHunk();
+    if (!h || h.kind === 'added-block') return null;
+    return {
+      blockIndex: h.blockIndex,
+      start: h.sourceStart,
+      end: h.sourceEnd,
+      phrase: h.originalFragment,
+    };
+  });
 
   toggleScrollSync(): void {
     this.scrollSyncEnabled.update((v) => !v);

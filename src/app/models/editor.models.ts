@@ -5,11 +5,21 @@ export interface DiffSegment {
   text: string;
 }
 
+export interface DiffHighlightTarget {
+  blockIndex: number;
+  start: number;
+  end: number;
+  phrase: string;
+}
+
 export interface DiffHunk {
   id: string;
   blockIndex: number;
   sourceStart: number;
   sourceEnd: number;
+  correctedBlockIndex?: number;
+  correctedStart?: number;
+  correctedEnd?: number;
   sectionLabel: string;
   status: DiffStatus;
   segments: DiffSegment[];

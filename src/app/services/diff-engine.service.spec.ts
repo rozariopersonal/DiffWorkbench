@@ -54,4 +54,18 @@ describe('DiffEngineService', () => {
     const clean = service.buildFinalHtml(src, hunks, false);
     expect(clean).toContain('<strong>14.2% year-over-year</strong>');
   });
+
+  it('tracks exact blockIndex and character offsets for repeated words across paragraphs', () => {
+    const src = '<p>First delays here.</p><p>Second delays and more delays.</p>';
+    const cor = '<p>First delays here.</p><p>Second delays and minor delays.</p>';
+
+    const hunks = service.computeHunks(src, cor);
+    expect(hunks.length).toBe(1);
+    expect(hunks[0].blockIndex).toBe(1);
+    expect(hunks[0].correctedBlockIndex).toBe(1);
+    expect(hunks[0].originalFragment).toBe('more');
+    expect(hunks[0].acceptedFragment).toBe('minor');
+    expect('Second delays and more delays.'.slice(hunks[0].sourceStart, hunks[0].sourceEnd)).toBe('more');
+    expect('Second delays and minor delays.'.slice(hunks[0].correctedStart!, hunks[0].correctedEnd!)).toBe('minor');
+  });
 });

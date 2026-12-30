@@ -41,6 +41,7 @@ export class DiffEngineService {
         const labelPrefix = this.blockLabel(srcBlock.tag, pair.sourceIndex);
         const blockHunks = this.diffSingleBlock(
           pair.sourceIndex,
+          pair.correctedIndex,
           srcBlock.text,
           corBlock.text,
           labelPrefix,
@@ -86,6 +87,9 @@ export class DiffEngineService {
           blockIndex: anchorBlockIdx,
           sourceStart: 0,
           sourceEnd: 0,
+          correctedBlockIndex: pair.correctedIndex,
+          correctedStart: 0,
+          correctedEnd: corBlock.text.length,
           sectionLabel: `${this.blockLabel(corBlock.tag, pair.correctedIndex)} · Added`,
           status: 'pending',
           kind: 'added-block',
@@ -182,6 +186,7 @@ export class DiffEngineService {
 
   private diffSingleBlock(
     blockIndex: number,
+    correctedBlockIndex: number,
     sourceText: string,
     correctedText: string,
     labelPrefix: string,
@@ -192,19 +197,19 @@ export class DiffEngineService {
     const result: DiffHunk[] = [];
 
     for (const group of groups) {
-      let { sourceStart, sourceEnd, segments } = group;
+      let { sourceStart, sourceEnd, correctedStart, correctedEnd, segments } = group;
 
       // Anchor pure insertions/deletions onto an adjacent word so both Source & Corrected highlight cleanly
       const hasRemoved = segments.some((s) => s.type === 'removed');
       const hasAdded = segments.some((s) => s.type === 'added');
 
-      if (!hasRemoved && hasAdded) {
-        // Pure insertion: attach next non-empty word from source if available, else previous
+      if ((!hasRemoved && hasAdded) || (hasRemoved && !hasAdded)) {
         const after = sourceText.slice(sourceEnd);
         const nextWordMatch = after.match(/^(\s*\S+)/);
         if (nextWordMatch) {
           const anchor = nextWordMatch[1];
           sourceEnd += anchor.length;
+          correctedEnd += anchor.length;
           segments = [...segments, { type: 'equal', text: anchor }];
         } else {
           const before = sourceText.slice(0, sourceStart);
@@ -212,23 +217,7 @@ export class DiffEngineService {
           if (prevWordMatch) {
             const anchor = prevWordMatch[1];
             sourceStart -= anchor.length;
-            segments = [{ type: 'equal', text: anchor }, ...segments];
-          }
-        }
-      } else if (hasRemoved && !hasAdded) {
-        // Pure deletion: anchor onto next or previous word so Corrected also has a visible highlight target
-        const after = sourceText.slice(sourceEnd);
-        const nextWordMatch = after.match(/^(\s*\S+)/);
-        if (nextWordMatch) {
-          const anchor = nextWordMatch[1];
-          sourceEnd += anchor.length;
-          segments = [...segments, { type: 'equal', text: anchor }];
-        } else {
-          const before = sourceText.slice(0, sourceStart);
-          const prevWordMatch = before.match(/(\S+\s*)$/);
-          if (prevWordMatch) {
-            const anchor = prevWordMatch[1];
-            sourceStart -= anchor.length;
+            correctedStart -= anchor.length;
             segments = [{ type: 'equal', text: anchor }, ...segments];
           }
         }
@@ -248,6 +237,9 @@ export class DiffEngineService {
         blockIndex,
         sourceStart,
         sourceEnd,
+        correctedBlockIndex,
+        correctedStart,
+        correctedEnd,
         sectionLabel: `${labelPrefix} · Edit`,
         status: 'pending',
         kind: 'inline',
@@ -260,13 +252,30 @@ export class DiffEngineService {
     return result;
   }
 
-  private groupDiffParts(
-    parts: Change[]
-  ): Array<{ sourceStart: number; sourceEnd: number; segments: DiffSegment[] }> {
-    const groups: Array<{ sourceStart: number; sourceEnd: number; segments: DiffSegment[] }> = [];
+  private groupDiffParts(parts: Change[]): Array<{
+    sourceStart: number;
+    sourceEnd: number;
+    correctedStart: number;
+    correctedEnd: number;
+    segments: DiffSegment[];
+  }> {
+    const groups: Array<{
+      sourceStart: number;
+      sourceEnd: number;
+      correctedStart: number;
+      correctedEnd: number;
+      segments: DiffSegment[];
+    }> = [];
     let srcOffset = 0;
+    let corOffset = 0;
 
-    let current: { sourceStart: number; sourceEnd: number; segments: DiffSegment[] } | null = null;
+    let current: {
+      sourceStart: number;
+      sourceEnd: number;
+      correctedStart: number;
+      correctedEnd: number;
+      segments: DiffSegment[];
+    } | null = null;
 
     const flush = () => {
       if (!current) return;
@@ -275,6 +284,7 @@ export class DiffEngineService {
       while (current.segments.length > 0 && current.segments[0].type === 'equal') {
         const first = current.segments.shift()!;
         current.sourceStart += first.text.length;
+        current.correctedStart += first.text.length;
       }
       while (
         current.segments.length > 0 &&
@@ -282,6 +292,7 @@ export class DiffEngineService {
       ) {
         const last = current.segments.pop()!;
         current.sourceEnd -= last.text.length;
+        current.correctedEnd -= last.text.length;
       }
       if (current.segments.length > 0) {
         groups.push(current);
@@ -309,16 +320,25 @@ export class DiffEngineService {
           current.segments.push({ type: 'removed', text: part.value });
           current.segments.push({ type: 'added', text: part.value });
           current.sourceEnd += part.value.length;
+          current.correctedEnd += part.value.length;
         } else if (isShortBridge && current) {
           current.segments.push({ type: 'equal', text: part.value });
           current.sourceEnd += part.value.length;
+          current.correctedEnd += part.value.length;
         } else {
           flush();
         }
         srcOffset += part.value.length;
+        corOffset += part.value.length;
       } else {
         if (!current) {
-          current = { sourceStart: srcOffset, sourceEnd: srcOffset, segments: [] };
+          current = {
+            sourceStart: srcOffset,
+            sourceEnd: srcOffset,
+            correctedStart: corOffset,
+            correctedEnd: corOffset,
+            segments: [],
+          };
         }
         if (part.removed) {
           current.segments.push({ type: 'removed', text: part.value });
@@ -326,6 +346,8 @@ export class DiffEngineService {
           srcOffset += part.value.length;
         } else if (part.added) {
           current.segments.push({ type: 'added', text: part.value });
+          current.correctedEnd += part.value.length;
+          corOffset += part.value.length;
         }
       }
     }
