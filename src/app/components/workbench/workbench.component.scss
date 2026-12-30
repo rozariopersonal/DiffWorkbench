@@ -203,8 +203,8 @@
 }
 
 .diff-card.is-selected {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.22);
+  border-color: #7c3aed;
+  box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.22);
 }
 
 .diff-card.is-accepted {
@@ -234,7 +234,7 @@
 }
 
 .active-pin {
-  color: #2563eb;
+  color: #7c3aed;
   font-size: 12px;
 }
 
@@ -297,7 +297,7 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: var(--app-bg);
+  background: var(--app-bg-gradient, var(--app-bg));
 }
 
 .empty-card {

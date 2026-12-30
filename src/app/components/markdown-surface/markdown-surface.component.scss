@@ -94,14 +94,19 @@
   font-weight: 600;
   padding: 2px 7px;
   border-radius: 999px;
-  background: rgba(16, 185, 129, 0.12);
-  color: #059669;
+  background: rgba(124, 58, 237, 0.12);
+  color: #6d28d9;
   white-space: nowrap;
 }
 
 .editable-pill.is-focused {
-  background: rgba(16, 185, 129, 0.22);
-  box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.35);
+  background: rgba(124, 58, 237, 0.2);
+  box-shadow: 0 0 0 1px rgba(124, 58, 237, 0.35);
+}
+
+html.app-dark .editable-pill {
+  background: rgba(167, 139, 250, 0.18);
+  color: #c4b5fd;
 }
 
 .md-viewport {
@@ -111,7 +116,7 @@
   overflow-y: auto;
   overflow-x: hidden;
   padding: 10px;
-  background: var(--app-bg);
+  background: var(--app-bg-gradient, var(--app-bg));
 }
 
 .md-sheet {
@@ -129,8 +134,8 @@
 }
 
 .md-sheet.is-focused {
-  border-color: #10b981;
-  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.18);
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.2);
 }
 
 .md-editor-host {
