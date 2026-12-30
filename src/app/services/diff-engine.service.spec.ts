@@ -68,4 +68,22 @@ describe('DiffEngineService', () => {
     expect('Second delays and more delays.'.slice(hunks[0].sourceStart, hunks[0].sourceEnd)).toBe('more');
     expect('Second delays and minor delays.'.slice(hunks[0].correctedStart!, hunks[0].correctedEnd!)).toBe('minor');
   });
+
+  it('keeps Tamil Unicode words and combining vowel signs intact without splitting characters', () => {
+    const src = '<p>பற்றியோ, பூமிக்குரிய கனத்தைப் பெற்றதைப் பற்றியோ அங்கே எதுவும் குறிப்பிடப்படவில்லை.</p>';
+    const cor = '<p>பற்றியோ, பெற்ற பூமிக்குரிய கனத்தைப் பற்றியோ அங்கே எதுவும் குறிப்பிடப்படவில்லை.</p>';
+
+    const hunks = service.computeHunks(src, cor);
+    expect(hunks.length).toBe(2);
+    expect(hunks[0].originalFragment).toBe('பூமிக்குரிய');
+    expect(hunks[0].acceptedFragment).toBe('பெற்ற பூமிக்குரிய');
+    expect(hunks[1].originalFragment).toBe('பெற்றதைப் பற்றியோ');
+    expect(hunks[1].acceptedFragment).toBe('பற்றியோ');
+    // Ensure no fragment starts with a standalone Tamil combining vowel sign (e.g. \u0BC2 / \u0BC6)
+    for (const h of hunks) {
+      for (const seg of h.segments) {
+        expect(/^[\u0B82\u0BBE-\u0BCD\u0BD7]/.test(seg.text)).toBe(false);
+      }
+    }
+  });
 });

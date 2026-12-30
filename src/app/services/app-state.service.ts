@@ -580,6 +580,10 @@ export class AppStateService {
             pages: (proj.pages ?? []).map((pg) => ({
               ...pg,
               status: this.normalizePageStatus(pg.status),
+              hunks:
+                pg.sourceHtml === pg.correctedHtml
+                  ? []
+                  : this.diffEngine.computeHunks(pg.sourceHtml, pg.correctedHtml, pg.hunks ?? []),
             })),
           })),
         }));

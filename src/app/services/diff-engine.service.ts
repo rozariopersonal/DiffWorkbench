@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Change, diffArrays, diffWordsWithSpace } from 'diff';
+import { Change, diffArrays } from 'diff';
 import { DiffHunk, DiffSegment } from '../models/editor.models';
 
 interface HtmlBlock {
@@ -192,7 +192,7 @@ export class DiffEngineService {
     labelPrefix: string,
     nextId: () => string
   ): DiffHunk[] {
-    const rawParts = diffWordsWithSpace(sourceText, correctedText);
+    const rawParts = this.diffUnicodeWords(sourceText, correctedText);
     const groups = this.groupDiffParts(rawParts);
     const result: DiffHunk[] = [];
 
@@ -250,6 +250,22 @@ export class DiffEngineService {
     }
 
     return result;
+  }
+
+  /**
+   * Tokenize words with Unicode letters and combining marks (`\p{L}\p{M}`) kept intact
+   * so Indic/Tamil vowel signs never split from their base consonants during diffing.
+   */
+  private diffUnicodeWords(sourceText: string, correctedText: string): Change[] {
+    const tokenize = (text: string): string[] =>
+      text.match(/[\p{L}\p{M}\p{N}_]+|\s+|[^\p{L}\p{M}\p{N}_\s]/gu) ?? [];
+
+    return diffArrays(tokenize(sourceText), tokenize(correctedText)).map((part) => ({
+      value: part.value.join(''),
+      added: part.added,
+      removed: part.removed,
+      count: part.value.length,
+    }));
   }
 
   private groupDiffParts(parts: Change[]): Array<{
