@@ -25,6 +25,17 @@
   <div class="bar-right">
     <button
       type="button"
+      class="raw-toggle-btn find-toggle-btn"
+      [class.is-active]="findOpen()"
+      (click)="toggleFindBar()"
+      [title]="editable ? 'Find & Replace (Ctrl+F / Ctrl+H)' : 'Find in Source (Ctrl+F)'"
+      [attr.aria-label]="editable ? 'Find and Replace' : 'Find in text'"
+    >
+      <i class="pi pi-search"></i>
+      {{ editable ? 'Find/Replace' : 'Find' }}
+    </button>
+    <button
+      type="button"
       class="raw-toggle-btn"
       [class.is-active]="rawMode()"
       (click)="toggleRawMode()"
@@ -46,6 +57,7 @@
     <div class="md-editor-host" [class.hidden]="rawMode()" #editorHost></div>
     @if (rawMode()) {
       <textarea
+        #rawTextarea
         class="md-raw-textarea"
         [readonly]="!editable"
         [ngModel]="rawMarkdownDraft"
@@ -55,3 +67,107 @@
     }
   </div>
 </div>
+
+<p-dialog
+  [header]="findDialogTitle"
+  [visible]="findOpen()"
+  (visibleChange)="onFindDialogVisibleChange($event)"
+  [modal]="false"
+  [draggable]="true"
+  [resizable]="false"
+  [dismissableMask]="false"
+  [style]="{ width: '400px' }"
+  appendTo="body"
+  styleClass="find-surface-dialog"
+>
+  <div class="md-find-dialog-body" role="search" [attr.aria-label]="findDialogTitle">
+    <div class="find-row">
+      <div class="find-input-wrap">
+        <i class="pi pi-search"></i>
+        <input
+          #findInput
+          type="text"
+          class="find-input"
+          [ngModel]="findQuery()"
+          (ngModelChange)="onFindQueryChange($event)"
+          (keydown.enter)="onFindEnter($event)"
+          placeholder="Find text..."
+          aria-label="Find query"
+        />
+      </div>
+      <button
+        type="button"
+        class="find-tool-btn"
+        [class.is-active]="caseSensitive()"
+        (click)="toggleCaseSensitive()"
+        title="Match Case"
+        aria-label="Match Case"
+      >
+        Aa
+      </button>
+      <span class="find-count">
+        @if (findQuery()) {
+          {{ matchCount() > 0 ? activeMatchIndex() + 1 + '/' + matchCount() : '0/0' }}
+        } @else {
+          —
+        }
+      </span>
+      <button
+        type="button"
+        class="find-tool-btn"
+        [disabled]="matchCount() === 0"
+        (click)="stepFindMatch(-1)"
+        title="Previous Match (Shift+Enter)"
+        aria-label="Previous Match"
+      >
+        <i class="pi pi-arrow-up"></i>
+      </button>
+      <button
+        type="button"
+        class="find-tool-btn"
+        [disabled]="matchCount() === 0"
+        (click)="stepFindMatch(1)"
+        title="Next Match (Enter)"
+        aria-label="Next Match"
+      >
+        <i class="pi pi-arrow-down"></i>
+      </button>
+    </div>
+
+    @if (editable) {
+      <div class="find-row">
+        <div class="find-input-wrap">
+          <i class="pi pi-arrow-right-arrow-left"></i>
+          <input
+            #replaceInput
+            type="text"
+            class="find-input"
+            [ngModel]="replaceQuery()"
+            (ngModelChange)="replaceQuery.set($event)"
+            (keydown.enter)="replaceCurrentMatch()"
+            placeholder="Replace with..."
+            aria-label="Replace text"
+          />
+        </div>
+        <button
+          type="button"
+          class="find-action-btn"
+          [disabled]="matchCount() === 0"
+          (click)="replaceCurrentMatch()"
+          title="Replace Current Match (Enter)"
+        >
+          Replace
+        </button>
+        <button
+          type="button"
+          class="find-action-btn find-action-primary"
+          [disabled]="matchCount() === 0"
+          (click)="replaceAllMatches()"
+          title="Replace All Matches"
+        >
+          Replace All
+        </button>
+      </div>
+    }
+  </div>
+</p-dialog>

@@ -256,3 +256,121 @@ html.app-dark .ql-snow .ql-picker {
 .page-status-complete {
   color: var(--status-complete-color);
 }
+
+/* Floating Find / Find & Replace dialog styling (appendTo="body") */
+.find-surface-dialog .p-dialog-header {
+  padding: 10px 14px 8px;
+  font-size: 13px;
+}
+
+.find-surface-dialog .p-dialog-content {
+  padding: 4px 14px 14px;
+}
+
+.md-find-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.md-find-dialog-body .find-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.md-find-dialog-body .find-input-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.md-find-dialog-body .find-input-wrap > i {
+  position: absolute;
+  left: 9px;
+  font-size: 11px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.md-find-dialog-body .find-input {
+  width: 100%;
+  height: 30px;
+  padding: 0 9px 0 28px;
+  border-radius: 5px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-bg);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  outline: none;
+}
+
+.md-find-dialog-body .find-input:focus {
+  border-color: var(--accent-primary, #7c3aed);
+}
+
+.md-find-dialog-body .find-count {
+  font-family: var(--font-mono, monospace);
+  font-size: 11.5px;
+  color: var(--text-muted);
+  min-width: 38px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.md-find-dialog-body .find-tool-btn,
+.md-find-dialog-body .find-action-btn {
+  height: 30px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-bg);
+  color: var(--text-secondary);
+  border-radius: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+
+.md-find-dialog-body .find-tool-btn {
+  width: 30px;
+  padding: 0;
+}
+
+.md-find-dialog-body .find-tool-btn i {
+  font-size: 11px;
+}
+
+.md-find-dialog-body .find-tool-btn.is-active {
+  background: var(--accent-primary, #7c3aed);
+  color: #ffffff;
+  border-color: var(--accent-primary, #7c3aed);
+}
+
+.md-find-dialog-body .find-action-btn {
+  padding: 0 11px;
+  white-space: nowrap;
+}
+
+.md-find-dialog-body .find-action-primary {
+  background: var(--accent-primary, #7c3aed);
+  color: #ffffff;
+  border-color: var(--accent-primary, #7c3aed);
+}
+
+.md-find-dialog-body .find-tool-btn:hover:not(:disabled),
+.md-find-dialog-body .find-action-btn:hover:not(:disabled) {
+  border-color: var(--accent-primary, #7c3aed);
+}
+
+.md-find-dialog-body .find-tool-btn:disabled,
+.md-find-dialog-body .find-action-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

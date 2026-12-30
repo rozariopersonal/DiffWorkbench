@@ -61,6 +61,7 @@
                 [htmlContent]="page.correctedHtml"
                 [highlightTarget]="correctedHighlightTarget()"
                 highlightKind="corrected"
+                surfaceLabel="Corrected Text"
                 [editable]="true"
                 (htmlEdited)="onCorrectedEdited($event)"
                 (viewportScroll)="onCorrectedScroll()"
@@ -97,6 +98,7 @@
                 [htmlContent]="page.sourceHtml"
                 [highlightTarget]="sourceHighlightTarget()"
                 highlightKind="source"
+                surfaceLabel="Source Text"
                 [editable]="false"
                 (viewportScroll)="onSourceScroll()"
               />
@@ -314,6 +316,7 @@
         <app-markdown-surface
           [htmlContent]="state.finalOutputHtml()"
           highlightKind="final"
+          surfaceLabel="Final Page"
           [editable]="true"
           (htmlEdited)="onFinalEdited($event)"
         />
