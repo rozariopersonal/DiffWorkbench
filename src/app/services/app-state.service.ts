@@ -28,7 +28,7 @@ export class AppStateService {
   readonly showFinalTrackChanges = signal<boolean>(true);
   readonly commandPaletteOpen = signal<boolean>(false);
   readonly hydrated = signal<boolean>(false);
-  readonly appVersion = '2.0.1';
+  readonly appVersion = '2.0.2';
   readonly storageLabel = computed(() =>
     this.persistence.isElectron ? 'SQLite Local DB' : 'IndexedDB Local Persistence'
   );
