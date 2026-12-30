@@ -26,7 +26,9 @@ export class AppStateService {
   readonly darkMode = signal<boolean>(false);
   readonly sidebarCollapsed = signal<boolean>(false);
   readonly showFinalTrackChanges = signal<boolean>(true);
+  readonly commandPaletteOpen = signal<boolean>(false);
   readonly hydrated = signal<boolean>(false);
+  readonly appVersion = '2.0.0';
   readonly storageLabel = computed(() =>
     this.persistence.isElectron ? 'SQLite Local DB' : 'IndexedDB Local Persistence'
   );
@@ -70,6 +72,42 @@ export class AppStateService {
     const proj = this.activeProject();
     if (!proj) return null;
     return proj.pages.find((pg) => pg.id === this.activePageId()) ?? proj.pages[0] ?? null;
+  });
+
+  readonly activeProjectStats = computed(() => {
+    const proj = this.activeProject();
+    if (!proj) {
+      return { totalPages: 0, completePages: 0, inProgressPages: 0, pendingPages: 0 };
+    }
+    let completePages = 0;
+    let inProgressPages = 0;
+    let pendingPages = 0;
+    for (const pg of proj.pages) {
+      if (pg.status === 'complete') completePages++;
+      else if (pg.status === 'in_progress') inProgressPages++;
+      else pendingPages++;
+    }
+    return {
+      totalPages: proj.pages.length,
+      completePages,
+      inProgressPages,
+      pendingPages,
+    };
+  });
+
+  readonly activePagePosition = computed(() => {
+    const proj = this.activeProject();
+    const page = this.activePage();
+    if (!proj || !page || proj.pages.length === 0) {
+      return { index: 0, total: 0, hasPrev: false, hasNext: false };
+    }
+    const idx = proj.pages.findIndex((p) => p.id === page.id);
+    return {
+      index: idx >= 0 ? idx + 1 : 0,
+      total: proj.pages.length,
+      hasPrev: idx > 0,
+      hasNext: idx >= 0 && idx < proj.pages.length - 1,
+    };
   });
 
   readonly diffStats = computed(() => {
@@ -134,6 +172,50 @@ export class AppStateService {
 
   toggleSidebar(): void {
     this.sidebarCollapsed.update((v) => !v);
+  }
+
+  openCommandPalette(): void {
+    this.commandPaletteOpen.set(true);
+  }
+
+  closeCommandPalette(): void {
+    this.commandPaletteOpen.set(false);
+  }
+
+  toggleCommandPalette(): void {
+    this.commandPaletteOpen.update((v) => !v);
+  }
+
+  goToAdjacentPage(delta: -1 | 1): boolean {
+    const ws = this.activeWorkspace();
+    const proj = this.activeProject();
+    const page = this.activePage();
+    if (!ws || !proj || !page) return false;
+    const idx = proj.pages.findIndex((p) => p.id === page.id);
+    const nextIdx = idx + delta;
+    if (nextIdx < 0 || nextIdx >= proj.pages.length) return false;
+    this.selectPage(ws.id, proj.id, proj.pages[nextIdx].id);
+    return true;
+  }
+
+  goToNextPendingPage(): boolean {
+    const ws = this.activeWorkspace();
+    const proj = this.activeProject();
+    const page = this.activePage();
+    if (!ws || !proj || proj.pages.length === 0) return false;
+    const currIdx = page ? proj.pages.findIndex((p) => p.id === page.id) : -1;
+    const ordered = [
+      ...proj.pages.slice(currIdx + 1),
+      ...proj.pages.slice(0, Math.max(0, currIdx + 1)),
+    ];
+    const target = ordered.find(
+      (p) => p.id !== page?.id && (p.status === 'pending' || p.status === 'in_progress')
+    );
+    if (target) {
+      this.selectPage(ws.id, proj.id, target.id);
+      return true;
+    }
+    return false;
   }
 
   toggleFinalTrackChanges(): void {
@@ -332,6 +414,55 @@ export class AppStateService {
     }
   }
 
+  renameProject(workspaceId: string, projectId: string, newName: string): void {
+    const clean = newName.trim();
+    if (!clean) return;
+    this.workspaces.update((list) =>
+      list.map((ws) =>
+        ws.id !== workspaceId
+          ? ws
+          : {
+              ...ws,
+              projects: ws.projects.map((p) => (p.id === projectId ? { ...p, name: clean } : p)),
+            }
+      )
+    );
+  }
+
+  renamePage(pageId: string, newTitle: string): void {
+    const clean = newTitle.trim();
+    if (!clean) return;
+    this.updatePageById(pageId, (pg) => ({ ...pg, title: clean }));
+  }
+
+  deletePage(workspaceId: string, projectId: string, pageId: string): void {
+    this.workspaces.update((list) =>
+      list.map((ws) =>
+        ws.id !== workspaceId
+          ? ws
+          : {
+              ...ws,
+              projects: ws.projects.map((proj) =>
+                proj.id !== projectId
+                  ? proj
+                  : {
+                      ...proj,
+                      pages: proj.pages
+                        .filter((pg) => pg.id !== pageId)
+                        .map((pg, idx) => ({ ...pg, pageNumber: idx + 1 })),
+                    }
+              ),
+            }
+      )
+    );
+
+    if (this.activePageId() === pageId) {
+      const ws = this.workspaces().find((w) => w.id === workspaceId);
+      const proj = ws?.projects.find((p) => p.id === projectId);
+      this.activePageId.set(proj?.pages[0]?.id ?? '');
+    }
+  }
+
   async importDocument(options: {
     fileName: string;
     base64: string;
@@ -401,6 +532,40 @@ export class AppStateService {
     return {
       fileName: `${baseName}_corrected.docx`,
       base64,
+    };
+  }
+
+  exportActivePageMarkdown(): { fileName: string; content: string } | null {
+    const page = this.activePage();
+    if (!page) return null;
+    const finalHtml =
+      page.manualFinalHtml !== undefined
+        ? page.manualFinalHtml
+        : this.diffEngine.buildFinalHtml(page.sourceHtml, page.hunks, false);
+    const cleanHtml = finalHtml.replace(/<del>[\s\S]*?<\/del>/g, '');
+    const content = this.markdownCodec.htmlToMarkdown(cleanHtml);
+    const safeName = page.title.replace(/[^\w\u0B80-\u0BFF-]+/g, '_').replace(/^_+|_+$/g, '');
+    return {
+      fileName: `${safeName || 'page_' + page.pageNumber}.md`,
+      content,
+    };
+  }
+
+  exportActiveProjectMarkdown(): { fileName: string; content: string } | null {
+    const project = this.activeProject();
+    if (!project) return null;
+    const sections = project.pages.map((pg) => {
+      const finalHtml =
+        pg.manualFinalHtml !== undefined
+          ? pg.manualFinalHtml
+          : this.diffEngine.buildFinalHtml(pg.sourceHtml, pg.hunks, false);
+      const cleanHtml = finalHtml.replace(/<del>[\s\S]*?<\/del>/g, '');
+      return this.markdownCodec.htmlToMarkdown(cleanHtml);
+    });
+    const baseName = (project.sourceFileName || project.name).replace(/\.(docx|md|markdown)$/i, '');
+    return {
+      fileName: `${baseName}_corrected.md`,
+      content: sections.join('\n\n---\n\n'),
     };
   }
 

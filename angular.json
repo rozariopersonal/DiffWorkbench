@@ -7,7 +7,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "diff-project": {
+    "diff-workbench": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -70,10 +70,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "diff-project:build:production"
+              "buildTarget": "diff-workbench:build:production"
             },
             "development": {
-              "buildTarget": "diff-project:build:development"
+              "buildTarget": "diff-workbench:build:development"
             }
           },
           "defaultConfiguration": "development"

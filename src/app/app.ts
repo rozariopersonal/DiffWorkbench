@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ToastModule } from 'primeng/toast';
 import { DialogModule } from 'primeng/dialog';
@@ -11,8 +11,21 @@ import { MessageService } from 'primeng/api';
 import { TopbarComponent } from './components/topbar/topbar.component';
 import { SidebarComponent } from './components/sidebar/sidebar.component';
 import { WorkbenchComponent } from './components/workbench/workbench.component';
+import { getPageStatusMeta, PageStatus } from './models/editor.models';
 import { AppStateService } from './services/app-state.service';
 import { DocxCodecService } from './services/docx-codec.service';
+import { MarkdownCodecService } from './services/markdown-codec.service';
+
+export interface PaletteEntry {
+  id: string;
+  kind: 'command' | 'page';
+  label: string;
+  detail: string;
+  icon: string;
+  badge?: string;
+  badgeClass?: string;
+  action: () => void;
+}
 
 @Component({
   selector: 'app-root',
@@ -36,7 +49,197 @@ import { DocxCodecService } from './services/docx-codec.service';
 export class App {
   readonly state = inject(AppStateService);
   private readonly docxCodec = inject(DocxCodecService);
+  private readonly markdownCodec = inject(MarkdownCodecService);
   private readonly messageService = inject(MessageService);
+
+  readonly paletteQuery = signal<string>('');
+
+  constructor() {
+    effect(() => {
+      if (this.state.commandPaletteOpen()) {
+        this.paletteQuery.set('');
+      }
+    });
+  }
+
+  get paletteVisible(): boolean {
+    return this.state.commandPaletteOpen();
+  }
+
+  set paletteVisible(value: boolean) {
+    if (value) this.state.openCommandPalette();
+    else this.state.closeCommandPalette();
+  }
+
+  readonly activeStatusLabel = computed(() =>
+    getPageStatusMeta(this.state.activePage()?.status).label
+  );
+
+  readonly activePageWordCount = computed(() => {
+    const html = this.state.activePage()?.sourceHtml ?? '';
+    const text = html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').trim();
+    return text ? text.split(/\s+/).filter(Boolean).length : 0;
+  });
+
+  readonly paletteResults = computed<PaletteEntry[]>(() => {
+    const q = this.paletteQuery().trim().toLowerCase();
+    const activePage = this.state.activePage();
+    const entries: PaletteEntry[] = [];
+
+    if (activePage) {
+      const setStatus = (status: PageStatus, label: string, icon: string) => ({
+        id: `cmd-status-${status}`,
+        kind: 'command' as const,
+        label,
+        detail: `Set active page "${activePage.title}" status`,
+        icon,
+        action: () => this.state.setActivePageStatus(status),
+      });
+
+      entries.push(
+        setStatus('complete', 'Mark Page Complete', 'pi pi-check-circle'),
+        setStatus('in_progress', 'Mark Page In Progress', 'pi pi-pencil'),
+        setStatus('pending', 'Mark Page Pending', 'pi pi-clock'),
+        {
+          id: 'cmd-next-pending',
+          kind: 'command',
+          label: 'Jump to Next Pending / In Progress Page',
+          detail: 'Find the next unfinished page in the active project',
+          icon: 'pi pi-forward',
+          action: () => {
+            if (!this.state.goToNextPendingPage()) {
+              this.messageService.add({
+                severity: 'success',
+                summary: 'All Pages Complete',
+                detail: 'No remaining pending or in-progress pages in this project.',
+                life: 2000,
+              });
+            }
+          },
+        },
+        {
+          id: 'cmd-copy-prompt',
+          kind: 'command',
+          label: 'Copy Source LLM Proofreading Prompt',
+          detail: 'Copies proofreading instructions + source Markdown for LLM',
+          icon: 'pi pi-copy',
+          action: () => {
+            const md = this.markdownCodec.htmlToMarkdown(activePage.sourceHtml);
+            const prompt = this.markdownCodec.buildProofreadingPrompt(md, activePage.title);
+            navigator.clipboard?.writeText(prompt).catch(() => {});
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Copied LLM Prompt & Source',
+              detail: 'Proofreading prompt and Markdown copied.',
+              life: 2000,
+            });
+          },
+        },
+        {
+          id: 'cmd-accept-all',
+          kind: 'command',
+          label: 'Accept All Diffs on Active Page',
+          detail: 'Accept all pending changes in Diff Review',
+          icon: 'pi pi-check',
+          action: () => this.state.setAllHunksStatus('accepted'),
+        },
+        {
+          id: 'cmd-reject-all',
+          kind: 'command',
+          label: 'Reject All Diffs on Active Page',
+          detail: 'Revert all changes to original source text',
+          icon: 'pi pi-times',
+          action: () => this.state.setAllHunksStatus('rejected'),
+        }
+      );
+    }
+
+    entries.push(
+      {
+        id: 'cmd-import',
+        kind: 'command',
+        label: 'Import Markdown (.md) or Word (.docx)',
+        detail: 'Split document into workspace pages',
+        icon: 'pi pi-upload',
+        action: () => this.openImportDialog(),
+      },
+      {
+        id: 'cmd-theme',
+        kind: 'command',
+        label: this.state.darkMode() ? 'Switch to Light Purple IDE Theme' : 'Switch to Dark Purple IDE Theme',
+        detail: 'Toggle appearance theme',
+        icon: this.state.darkMode() ? 'pi pi-sun' : 'pi pi-moon',
+        action: () => this.state.toggleTheme(),
+      },
+      {
+        id: 'cmd-sidebar',
+        kind: 'command',
+        label: this.state.sidebarCollapsed() ? 'Show Explorer Sidebar' : 'Hide Explorer Sidebar',
+        detail: 'Toggle left workspace explorer (Ctrl+B)',
+        icon: 'pi pi-bars',
+        action: () => this.state.toggleSidebar(),
+      }
+    );
+
+    for (const ws of this.state.workspaces()) {
+      for (const proj of ws.projects) {
+        for (const pg of proj.pages) {
+          const meta = getPageStatusMeta(pg.status);
+          entries.push({
+            id: `page-${pg.id}`,
+            kind: 'page',
+            label: pg.title,
+            detail: `${ws.name} › ${proj.name} · Page ${pg.pageNumber}`,
+            icon: 'pi pi-file',
+            badge: meta.label,
+            badgeClass: `page-status-${pg.status || 'pending'}`,
+            action: () => this.state.selectPage(ws.id, proj.id, pg.id),
+          });
+        }
+      }
+    }
+
+    if (!q) {
+      return entries.slice(0, 14);
+    }
+    return entries
+      .filter(
+        (item) =>
+          item.label.toLowerCase().includes(q) ||
+          item.detail.toLowerCase().includes(q) ||
+          (item.badge?.toLowerCase().includes(q) ?? false)
+      )
+      .slice(0, 20);
+  });
+
+  runPaletteEntry(entry: PaletteEntry): void {
+    this.state.closeCommandPalette();
+    entry.action();
+  }
+
+  runFirstPaletteResult(): void {
+    const first = this.paletteResults()[0];
+    if (first) {
+      this.runPaletteEntry(first);
+    }
+  }
+
+  onCycleActivePageStatus(): void {
+    const page = this.state.activePage();
+    if (!page) return;
+    this.state.cyclePageStatus(page.id);
+  }
+
+  onJumpNextPendingPage(): void {
+    if (!this.state.goToNextPendingPage()) {
+      this.messageService.add({
+        severity: 'success',
+        summary: 'All Pages Complete',
+        detail: 'Every page in the active project is marked Complete.',
+        life: 2000,
+      });
+    }
+  }
 
   importDialogVisible = false;
   importTargetMode: 'new-workspace' | 'existing-workspace' = 'new-workspace';

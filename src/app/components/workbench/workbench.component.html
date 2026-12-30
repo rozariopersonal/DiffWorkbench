@@ -18,15 +18,14 @@
           <!-- TOP PANE: CORRECTED TEXT (Live Markdown) -->
           <ng-template pTemplate="panel">
             <section class="panel" aria-labelledby="corrected-panel-title">
-              <div class="panel-header">
-                <div class="panel-title-group">
+              <div class="panel-header ide-tab-header">
+                <div class="ide-tab is-active">
                   <span class="panel-step step-corrected">A</span>
-                  <div class="panel-title-text">
-                    <h2 id="corrected-panel-title" class="panel-title">Corrected Text</h2>
-                  </div>
+                  <h2 id="corrected-panel-title" class="panel-title">Corrected Text</h2>
+                  <span class="tab-ext">.md</span>
                 </div>
                 <div class="panel-meta">
-                  <span class="word-badge">{{ correctedWordCount() }} words</span>
+                  <span class="word-badge">{{ correctedWordCount() }}w</span>
                   <p-button
                     [icon]="scrollSyncEnabled() ? 'pi pi-link' : 'pi pi-ban'"
                     [label]="scrollSyncEnabled() ? 'Sync' : 'Unsynced'"
@@ -43,7 +42,7 @@
                     [text]="true"
                     severity="secondary"
                     (onClick)="openPasteDialog('corrected')"
-                    pTooltip="Paste Markdown or plain text into Corrected"
+                    pTooltip="Paste Markdown or LLM code block into Corrected"
                   />
                   <p-button
                     icon="pi pi-copy"
@@ -72,16 +71,15 @@
           <!-- BOTTOM PANE: SOURCE TEXT (Live Markdown, Read-only) -->
           <ng-template pTemplate="panel">
             <section class="panel" aria-labelledby="source-panel-title">
-              <div class="panel-header">
-                <div class="panel-title-group">
+              <div class="panel-header ide-tab-header">
+                <div class="ide-tab">
                   <span class="panel-step step-source">B</span>
-                  <div class="panel-title-text">
-                    <h2 id="source-panel-title" class="panel-title">Source Text</h2>
-                  </div>
+                  <h2 id="source-panel-title" class="panel-title">Source Text</h2>
+                  <span class="tab-ro-badge">RO</span>
                 </div>
                 <div class="panel-meta">
                   <p-tag [value]="page.sourceOrigin" severity="secondary" />
-                  <span class="word-badge">{{ sourceWordCount() }} words</span>
+                  <span class="word-badge">{{ sourceWordCount() }}w</span>
                   <p-button
                     icon="pi pi-copy"
                     size="small"
@@ -111,15 +109,34 @@
     <!-- COLUMN 2: DIFF REVIEW STREAM (CLICK TO HIGHLIGHT IN-PLACE) -->
     <ng-template pTemplate="panel">
       <section class="panel panel-middle" aria-labelledby="diff-panel-title">
-        <div class="panel-header">
-          <div class="panel-title-group">
+        <div class="panel-header ide-tab-header">
+          <div class="ide-tab is-active">
             <span class="panel-step step-diff">2</span>
-            <div class="panel-title-text">
-              <h2 id="diff-panel-title" class="panel-title">Diff Review</h2>
-              <span class="panel-subtitle">Click a diff to highlight Source &amp; Corrected</span>
-            </div>
+            <h2 id="diff-panel-title" class="panel-title">Diff Review</h2>
           </div>
           <div class="panel-meta">
+            <div class="hunk-stepper" aria-label="Step through diffs">
+              <button
+                type="button"
+                class="hunk-step-btn"
+                [disabled]="visibleHunks().length === 0"
+                (click)="stepHunk(-1)"
+                title="Previous Diff (Alt+Up)"
+                aria-label="Previous Diff"
+              >
+                <i class="pi pi-arrow-up"></i>
+              </button>
+              <button
+                type="button"
+                class="hunk-step-btn"
+                [disabled]="visibleHunks().length === 0"
+                (click)="stepHunk(1)"
+                title="Next Diff (Alt+Down)"
+                aria-label="Next Diff"
+              >
+                <i class="pi pi-arrow-down"></i>
+              </button>
+            </div>
             <span class="word-badge">{{ page.hunks.length }} diffs</span>
           </div>
         </div>
@@ -154,6 +171,14 @@
             >
               Accepted ({{ state.diffStats().accepted }})
             </button>
+            <button
+              type="button"
+              class="filter-pill"
+              [class.is-active]="diffFilter() === 'rejected'"
+              (click)="setFilter('rejected')"
+            >
+              Rejected ({{ state.diffStats().rejected }})
+            </button>
           </div>
         </div>
 
@@ -161,6 +186,7 @@
           @for (hunk of visibleHunks(); track hunk.id) {
             <article
               class="diff-card"
+              [attr.data-hunk-id]="hunk.id"
               [class.is-selected]="selectedHunkId() === hunk.id"
               [class.is-accepted]="hunk.status === 'accepted'"
               [class.is-rejected]="hunk.status === 'rejected'"
@@ -236,12 +262,11 @@
     <!-- COLUMN 3: FINAL PAGE (Live Markdown + Export .docx) -->
     <ng-template pTemplate="panel">
       <section class="panel" aria-labelledby="output-panel-title">
-        <div class="panel-header">
-          <div class="panel-title-group">
+        <div class="panel-header ide-tab-header">
+          <div class="ide-tab is-active">
             <span class="panel-step step-output">3</span>
-            <div class="panel-title-text">
-              <h2 id="output-panel-title" class="panel-title">Final Page</h2>
-            </div>
+            <h2 id="output-panel-title" class="panel-title">Final Page</h2>
+            <span class="tab-ext">.md</span>
           </div>
           <div class="panel-meta">
             @if (state.hasManualFinalEdits()) {
@@ -264,7 +289,16 @@
               (onClick)="state.toggleFinalTrackChanges()"
               pTooltip="Toggle red strikethrough (old) and green text (new) for accepted changes"
             />
-            <span class="word-badge">{{ outputWordCount() }} words</span>
+            <span class="word-badge">{{ outputWordCount() }}w</span>
+            <p-button
+              icon="pi pi-download"
+              size="small"
+              [text]="true"
+              severity="secondary"
+              (onClick)="onExportPageMarkdown()"
+              pTooltip="Download Final Page as .md"
+              ariaLabel="Download Final Page as .md"
+            />
             <p-button
               icon="pi pi-copy"
               size="small"
@@ -289,8 +323,8 @@
 } @else {
   <section class="empty-workbench" aria-label="Getting started">
     <div class="empty-card">
-      <img src="logo.png" alt="DiffProject logo" class="empty-logo" />
-      <h2>Start Proofreading</h2>
+      <img src="logo.png" alt="DiffWorkbench logo" class="empty-logo" />
+      <h2>DiffWorkbench — Start Proofreading</h2>
       <p>
         Import a Markdown (<code>.md</code>) or Word (<code>.docx</code>) document to split pages into
         your workspace, or create a blank workspace to paste and compare text live.

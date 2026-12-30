@@ -1,9 +1,9 @@
 {
-  "name": "diff-project",
-  "version": "1.1.0",
-  "description": "DiffProject — Desktop Proofreading & Markdown/DOCX Diff Editor",
+  "name": "diff-workbench",
+  "version": "2.0.0",
+  "description": "DiffWorkbench — IDE Proofreading & Markdown/DOCX Diff Studio",
   "author": "Arul Rozario <rozariopersonal@users.noreply.github.com>",
-  "homepage": "https://github.com/rozariopersonal/DiffProject",
+  "homepage": "https://github.com/rozariopersonal/DiffWorkbench",
   "main": "electron/main.cjs",
   "scripts": {
     "ng": "ng",
@@ -17,13 +17,13 @@
     "electron:dist": "npm run build:electron && electron-builder --linux AppImage deb"
   },
   "build": {
-    "appId": "com.diffproject.desktop",
-    "productName": "DiffProject",
+    "appId": "com.diffworkbench.desktop",
+    "productName": "DiffWorkbench",
     "directories": {
       "output": "release"
     },
     "files": [
-      "dist/diff-project/browser/**/*",
+      "dist/diff-workbench/browser/**/*",
       "electron/**/*"
     ],
     "linux": {
@@ -36,8 +36,8 @@
       "category": "Office",
       "desktop": {
         "entry": {
-          "Name": "DiffProject",
-          "Comment": "Proofreading & Markdown/DOCX Diff Editor"
+          "Name": "DiffWorkbench",
+          "Comment": "IDE Proofreading & Markdown/DOCX Diff Studio"
         }
       },
       "artifactName": "${productName}-${version}-${arch}.${ext}"

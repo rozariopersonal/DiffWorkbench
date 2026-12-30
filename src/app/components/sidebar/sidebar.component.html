@@ -12,6 +12,67 @@
     />
   </div>
 
+  @if (state.workspaces().length > 0) {
+    <div class="sidebar-filters">
+      <div class="search-input-wrap">
+        <i class="pi pi-search"></i>
+        <input
+          type="text"
+          class="sidebar-search"
+          [ngModel]="filterQuery()"
+          (ngModelChange)="filterQuery.set($event)"
+          placeholder="Filter pages..."
+          aria-label="Filter pages by title"
+        />
+        @if (filterQuery()) {
+          <button
+            type="button"
+            class="search-clear-btn"
+            (click)="filterQuery.set('')"
+            title="Clear filter"
+            aria-label="Clear filter"
+          >
+            <i class="pi pi-times"></i>
+          </button>
+        }
+      </div>
+      <div class="status-filter-row" role="group" aria-label="Filter pages by status">
+        <button
+          type="button"
+          class="s-filter-btn"
+          [class.is-active]="statusFilter() === 'all'"
+          (click)="statusFilter.set('all')"
+        >
+          All
+        </button>
+        <button
+          type="button"
+          class="s-filter-btn"
+          [class.is-active]="statusFilter() === 'pending'"
+          (click)="statusFilter.set('pending')"
+        >
+          Pending
+        </button>
+        <button
+          type="button"
+          class="s-filter-btn"
+          [class.is-active]="statusFilter() === 'in_progress'"
+          (click)="statusFilter.set('in_progress')"
+        >
+          In Prog
+        </button>
+        <button
+          type="button"
+          class="s-filter-btn"
+          [class.is-active]="statusFilter() === 'complete'"
+          (click)="statusFilter.set('complete')"
+        >
+          Done
+        </button>
+      </div>
+    </div>
+  }
+
   <div class="sidebar-tree-wrap">
     @if (treeNodes().length === 0) {
       <div class="sidebar-empty">
@@ -37,6 +98,11 @@
       >
         <ng-template let-node pTemplate="default">
           <div class="tree-row" [class.tree-row-page]="node.data?.kind === 'page'">
+            @if (node.data?.kind === 'page') {
+              <span class="page-index-badge">
+                {{ node.data.pageNumber! < 10 ? '0' + node.data.pageNumber : node.data.pageNumber }}
+              </span>
+            }
             <span class="tree-label" [title]="node.label">{{ node.label }}</span>
 
             @if (node.data?.kind === 'workspace') {
@@ -62,6 +128,14 @@
               <button
                 type="button"
                 class="tree-action-btn"
+                title="Rename Project"
+                (click)="openRenameProject(node.data.workspaceId, node.data.projectId, node.label, $event)"
+              >
+                <i class="pi pi-pencil"></i>
+              </button>
+              <button
+                type="button"
+                class="tree-action-btn"
                 title="Add Page"
                 (click)="openNewPage(node.data.workspaceId, node.data.projectId, $event)"
               >
@@ -76,6 +150,22 @@
             }
 
             @if (node.data?.kind === 'page') {
+              <button
+                type="button"
+                class="tree-action-btn"
+                title="Rename Page"
+                (click)="openRenamePage(node.data.pageId, node.label, $event)"
+              >
+                <i class="pi pi-pencil"></i>
+              </button>
+              <button
+                type="button"
+                class="tree-action-btn"
+                title="Delete Page"
+                (click)="deletePage(node.data.workspaceId, node.data.projectId, node.data.pageId, $event)"
+              >
+                <i class="pi pi-trash"></i>
+              </button>
               @if (node.data.pendingCount > 0) {
                 <span class="pending-dot" [title]="node.data.pendingCount + ' pending diffs'">
                   {{ node.data.pendingCount }}
@@ -127,6 +217,6 @@
   </div>
   <ng-template #footer>
     <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="dialogVisible = false" />
-    <p-button label="Create" icon="pi pi-check" (onClick)="submitDialog()" [disabled]="!dialogInput.trim()" />
+    <p-button [label]="dialogSubmitLabel" icon="pi pi-check" (onClick)="submitDialog()" [disabled]="!dialogInput.trim()" />
   </ng-template>
 </p-dialog>

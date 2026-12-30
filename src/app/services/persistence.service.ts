@@ -3,7 +3,8 @@ import { PersistedAppState } from '../models/editor.models';
 
 @Injectable({ providedIn: 'root' })
 export class PersistenceService {
-  private readonly dbName = 'proofdiff-browser-db';
+  private readonly dbName = 'diffworkbench-browser-db';
+  private readonly legacyDbName = 'proofdiff-browser-db';
   private readonly storeName = 'state';
   private readonly stateKey = 'app-state-v2';
 
@@ -15,7 +16,16 @@ export class PersistenceService {
     if (window.electronAPI?.isElectron) {
       return window.electronAPI.loadState();
     }
-    return this.loadFromIndexedDb();
+    const current = await this.loadFromIndexedDb(this.dbName);
+    if (current) {
+      return current;
+    }
+    const legacy = await this.loadFromIndexedDb(this.legacyDbName);
+    if (legacy) {
+      await this.saveToIndexedDb(legacy);
+      return legacy;
+    }
+    return null;
   }
 
   async saveState(state: PersistedAppState): Promise<void> {
@@ -26,9 +36,9 @@ export class PersistenceService {
     await this.saveToIndexedDb(state);
   }
 
-  private async openBrowserDb(): Promise<IDBDatabase> {
+  private async openBrowserDb(name: string = this.dbName): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
-      const req = indexedDB.open(this.dbName, 1);
+      const req = indexedDB.open(name, 1);
       req.onupgradeneeded = () => {
         const db = req.result;
         if (!db.objectStoreNames.contains(this.storeName)) {
@@ -40,10 +50,10 @@ export class PersistenceService {
     });
   }
 
-  private async loadFromIndexedDb(): Promise<PersistedAppState | null> {
+  private async loadFromIndexedDb(name: string): Promise<PersistedAppState | null> {
     if (typeof indexedDB === 'undefined') return null;
     try {
-      const db = await this.openBrowserDb();
+      const db = await this.openBrowserDb(name);
       return await new Promise<PersistedAppState | null>((resolve, reject) => {
         const tx = db.transaction(this.storeName, 'readonly');
         const store = tx.objectStore(this.storeName);

@@ -1,6 +1,15 @@
-# DiffProject
+# DiffWorkbench
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.0.3.
+IDE-styled desktop and web proofreading workbench for side-by-side Markdown & Word (`.docx`) diff review, LLM-assisted copyediting prompts, per-page workflow status (`Pending`, `In Progress`, `Complete`), and clean `.docx` / `.md` export.
+
+Repository: https://github.com/rozariopersonal/DiffWorkbench
+
+## Key Features
+- **3-Column IDE Workbench Layout:** Stacked **Corrected Text** (editable) & **Source Text** (read-only) with scroll sync, **Diff Review** with hunk stepping & in-place highlights, and editable **Final Page** with Track Changes toggle.
+- **Page Workflow Status:** Track every page as **Pending**, **In Progress**, or **Complete** from the topbar, sidebar, or status bar (`Ctrl+K` Palette supported).
+- **LLM Prompt Copy & Clean Paste:** Copying from Source includes an LLM proofreading prompt (corrected Markdown code block + corrections table), and pasting unwraps fenced Markdown automatically.
+- **Explorer Filtering & Navigation:** Search pages by title, filter by workflow status, step between pages/hunks, rename/delete pages, and export `.docx` or `.md`.
+- **Local Persistence:** Stores workspaces in SQLite (`diffworkbench.sqlite`) under Electron or IndexedDB (`diffworkbench-browser-db`) in the browser.
 
 ## Development server
 

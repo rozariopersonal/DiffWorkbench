@@ -25,7 +25,7 @@ describe('App', () => {
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(fixture.componentInstance).toBeTruthy();
-    expect(compiled.textContent).toContain('DiffProject');
+    expect(compiled.textContent).toContain('DiffWorkbench');
     expect(compiled.textContent).toContain('Start Proofreading');
   });
 
@@ -66,5 +66,39 @@ describe('App', () => {
     expect(state.cyclePageStatus(page.id)).toBe('pending');
     expect(state.cyclePageStatus(page.id)).toBe('in_progress');
     expect(state.cyclePageStatus(page.id)).toBe('complete');
+  });
+
+  it('should support page navigation, renaming, deletion, and Markdown export', () => {
+    const fixture = TestBed.createComponent(App);
+    const state = TestBed.inject(AppStateService);
+    state.addWorkspace('Books');
+    const wsId = state.activeWorkspaceId();
+    const projId = state.activeProjectId();
+    const page1Id = state.activePageId();
+
+    state.addPage(wsId, projId, 'Chapter Two');
+    const page2Id = state.activePageId();
+    expect(state.activePagePosition()).toEqual({ index: 2, total: 2, hasPrev: true, hasNext: false });
+
+    expect(state.goToAdjacentPage(-1)).toBe(true);
+    expect(state.activePageId()).toBe(page1Id);
+
+    state.setPageStatus(page1Id, 'complete');
+    expect(state.goToNextPendingPage()).toBe(true);
+    expect(state.activePageId()).toBe(page2Id);
+
+    state.renameProject(wsId, projId, 'Edited Manuscript');
+    state.renamePage(page2Id, 'Chapter 2 Revised');
+    expect(state.activeProject()?.name).toBe('Edited Manuscript');
+    expect(state.activePage()?.title).toBe('Chapter 2 Revised');
+
+    const mdExport = state.exportActiveProjectMarkdown();
+    expect(mdExport?.fileName).toBe('Edited Manuscript_corrected.md');
+    expect(mdExport?.content).toContain('---');
+
+    state.deletePage(wsId, projId, page2Id);
+    expect(state.activeProject()?.pages.length).toBe(1);
+    expect(state.activePageId()).toBe(page1Id);
+    fixture.detectChanges();
   });
 });

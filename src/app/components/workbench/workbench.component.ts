@@ -1,6 +1,7 @@
 import {
   Component,
   EventEmitter,
+  HostListener,
   Output,
   ViewChild,
   computed,
@@ -127,6 +128,54 @@ export class WorkbenchComponent {
     this.selectedHunkId.update((curr) => (curr === hunk.id ? null : hunk.id));
   }
 
+  stepHunk(delta: -1 | 1): void {
+    const list = this.visibleHunks();
+    if (list.length === 0) return;
+    const currentId = this.selectedHunkId();
+    const currIdx = currentId ? list.findIndex((h) => h.id === currentId) : -1;
+    let nextIdx = currIdx === -1 ? (delta > 0 ? 0 : list.length - 1) : (currIdx + delta + list.length) % list.length;
+    const target = list[nextIdx];
+    this.suppressScrollSyncUntil = Date.now() + 450;
+    this.selectedHunkId.set(target.id);
+    requestAnimationFrame(() => {
+      document.querySelector(`.diff-card[data-hunk-id="${target.id}"]`)?.scrollIntoView({
+        block: 'nearest',
+        behavior: 'smooth',
+      });
+    });
+  }
+
+  @HostListener('window:keydown', ['$event'])
+  onGlobalKeydown(event: KeyboardEvent): void {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      this.state.toggleCommandPalette();
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'b' && !event.shiftKey) {
+      const target = event.target as HTMLElement | null;
+      const insideEditor = target?.closest('.ProseMirror, textarea, input');
+      if (!insideEditor) {
+        event.preventDefault();
+        this.state.toggleSidebar();
+        return;
+      }
+    }
+    if (event.altKey && event.key === 'ArrowDown') {
+      event.preventDefault();
+      this.stepHunk(1);
+    } else if (event.altKey && event.key === 'ArrowUp') {
+      event.preventDefault();
+      this.stepHunk(-1);
+    } else if (event.altKey && event.key === 'PageDown') {
+      event.preventDefault();
+      this.state.goToAdjacentPage(1);
+    } else if (event.altKey && event.key === 'PageUp') {
+      event.preventDefault();
+      this.state.goToAdjacentPage(-1);
+    }
+  }
+
   onCorrectedScroll(): void {
     this.syncScroll('corrected');
   }
@@ -178,7 +227,8 @@ export class WorkbenchComponent {
   }
 
   applyPastedText(): void {
-    const html = this.markdownCodec.markdownToHtml(this.pasteDraftText);
+    const cleaned = this.markdownCodec.unwrapMarkdownFence(this.pasteDraftText);
+    const html = this.markdownCodec.markdownToHtml(cleaned);
     if (this.pasteTarget === 'corrected') {
       this.state.updateActivePageCorrected(html);
     } else {
@@ -189,6 +239,24 @@ export class WorkbenchComponent {
       severity: 'success',
       summary: this.pasteTarget === 'corrected' ? 'Corrected Text Updated' : 'Source Text Updated',
       detail: 'Rendered live Markdown and recomputed diffs.',
+      life: 2000,
+    });
+  }
+
+  onExportPageMarkdown(): void {
+    const exported = this.state.exportActivePageMarkdown();
+    if (!exported) return;
+    const blob = new Blob([exported.content], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = exported.fileName;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    this.messageService.add({
+      severity: 'success',
+      summary: 'Exported Page .md',
+      detail: `Saved "${exported.fileName}".`,
       life: 2000,
     });
   }

@@ -22,7 +22,99 @@
       <app-workbench (importDocumentClick)="openImportDialog()" />
     }
   </div>
+
+  <footer class="ide-statusbar" aria-label="Workbench Status Bar">
+    <div class="sb-left">
+      <span class="sb-item sb-brand-tag">
+        <i class="pi pi-database"></i>
+        {{ state.storageLabel() }}
+      </span>
+      @if (state.activePage(); as page) {
+        <button
+          type="button"
+          class="sb-item sb-btn"
+          (click)="onJumpNextPendingPage()"
+          title="Jump to next Pending / In Progress page"
+        >
+          <i class="pi pi-check-square"></i>
+          {{ state.activeProjectStats().completePages }}/{{ state.activeProjectStats().totalPages }} pages complete
+        </button>
+        <button
+          type="button"
+          class="sb-item sb-btn"
+          (click)="onCycleActivePageStatus()"
+          title="Click to cycle page status"
+        >
+          <i class="pi pi-flag"></i>
+          Status: {{ activeStatusLabel() }}
+        </button>
+        <span class="sb-item">
+          <i class="pi pi-code"></i>
+          {{ state.diffStats().accepted }}/{{ state.diffStats().total }} diffs accepted
+        </span>
+      }
+    </div>
+
+    <div class="sb-right">
+      @if (state.activePage()) {
+        <span class="sb-item sb-mono">{{ activePageWordCount() }} words</span>
+      }
+      <button
+        type="button"
+        class="sb-item sb-btn sb-mono"
+        (click)="state.openCommandPalette()"
+        title="Open Quick Jump & Command Palette (Ctrl+K)"
+      >
+        Ctrl+K Palette
+      </button>
+      <span class="sb-item sb-mono">Alt+↑/↓ Hunk</span>
+      <span class="sb-item sb-mono">DiffWorkbench v{{ state.appVersion }}</span>
+    </div>
+  </footer>
 </div>
+
+<p-dialog
+  header="Quick Jump &amp; Command Palette"
+  [(visible)]="paletteVisible"
+  [modal]="true"
+  [style]="{ width: '560px' }"
+  [dismissableMask]="true"
+  styleClass="cmd-palette-dialog"
+>
+  <div class="palette-wrap">
+    <div class="palette-search-row">
+      <i class="pi pi-search"></i>
+      <input
+        type="text"
+        class="palette-input"
+        [ngModel]="paletteQuery()"
+        (ngModelChange)="paletteQuery.set($event)"
+        (keydown.enter)="runFirstPaletteResult()"
+        placeholder="Type a page name or command..."
+        autofocus
+        aria-label="Command palette search"
+      />
+    </div>
+    <div class="palette-list">
+      @for (item of paletteResults(); track item.id) {
+        <button type="button" class="palette-row" (click)="runPaletteEntry(item)">
+          <i [class]="item.icon" class="palette-row-icon"></i>
+          <div class="palette-row-text">
+            <span class="palette-row-label">{{ item.label }}</span>
+            <span class="palette-row-detail">{{ item.detail }}</span>
+          </div>
+          @if (item.badge) {
+            <span class="palette-row-badge" [class]="item.badgeClass">{{ item.badge }}</span>
+          } @else {
+            <span class="palette-row-kind">Command</span>
+          }
+        </button>
+      } @empty {
+        <div class="palette-empty">No matching pages or commands.</div>
+      }
+    </div>
+  </div>
+</p-dialog>
 
 <p-dialog
   header="Import Markdown (.md) or Word (.docx)"

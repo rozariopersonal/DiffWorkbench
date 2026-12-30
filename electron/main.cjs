@@ -12,7 +12,7 @@ function createMainWindow() {
     height: 900,
     minWidth: 960,
     minHeight: 640,
-    title: 'DiffProject',
+    title: 'DiffWorkbench',
     icon: path.join(__dirname, 'icon.png'),
     backgroundColor: '#f1ecff',
     webPreferences: {
@@ -27,7 +27,7 @@ function createMainWindow() {
   if (devUrl) {
     mainWindow.loadURL(devUrl);
   } else {
-    const indexPath = path.join(__dirname, '../dist/diff-project/browser/index.html');
+    const indexPath = path.join(__dirname, '../dist/diff-workbench/browser/index.html');
     mainWindow.loadFile(indexPath);
   }
 
@@ -90,7 +90,18 @@ function registerIpcHandlers(dbPath) {
 }
 
 app.whenReady().then(async () => {
-  const dbPath = path.join(app.getPath('userData'), 'diffproject.sqlite');
+  const userDataDir = app.getPath('userData');
+  const dbPath = path.join(userDataDir, 'diffworkbench.sqlite');
+  if (!fs.existsSync(dbPath)) {
+    for (const legacyName of ['diffproject.sqlite', 'proofdiff.sqlite']) {
+      const legacyPath = path.join(userDataDir, legacyName);
+      if (fs.existsSync(legacyPath)) {
+        fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+        fs.copyFileSync(legacyPath, dbPath);
+        break;
+      }
+    }
+  }
   dbService = new DatabaseService(dbPath);
   await dbService.init();
 

@@ -25,6 +25,14 @@ export class TopbarComponent {
 
   @Output() importDocxClick = new EventEmitter<void>();
 
+  onPrevPage(): void {
+    this.state.goToAdjacentPage(-1);
+  }
+
+  onNextPage(): void {
+    this.state.goToAdjacentPage(1);
+  }
+
   onPageStatusChange(status: PageStatus): void {
     this.state.setActivePageStatus(status);
     const meta = getPageStatusMeta(status);
@@ -33,6 +41,24 @@ export class TopbarComponent {
       summary: 'Page Status Updated',
       detail: `Marked as ${meta.label}`,
       life: 1800,
+    });
+  }
+
+  onExportMarkdown(): void {
+    const exported = this.state.exportActiveProjectMarkdown();
+    if (!exported) return;
+    const blob = new Blob([exported.content], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = exported.fileName;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    this.messageService.add({
+      severity: 'success',
+      summary: 'Exported .md',
+      detail: `Downloaded "${exported.fileName}".`,
+      life: 2400,
     });
   }
 

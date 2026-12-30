@@ -39,6 +39,15 @@ export class MarkdownCodecService {
     return this.turndown.turndown(html).trim();
   }
 
+  unwrapMarkdownFence(rawText: string): string {
+    const trimmed = (rawText ?? '').trim();
+    const match = trimmed.match(/^(`{3,})(?:markdown|md)?[ \t]*\r?\n([\s\S]*?)\r?\n\1$/i);
+    if (match) {
+      return match[2].trim();
+    }
+    return rawText ?? '';
+  }
+
   buildProofreadingPrompt(markdownText: string, pageTitle?: string): string {
     const sourceMd = (markdownText ?? '').trim();
     const fence = sourceMd.includes('```') ? '````' : '```';

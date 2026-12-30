@@ -1,14 +1,25 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap');
 
 :root {
-  --app-bg: #f1ecff;
-  --app-bg-gradient: linear-gradient(180deg, #f4f0ff 0%, #eae2ff 100%);
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --app-bg: #eeebfb;
+  --app-bg-gradient: linear-gradient(180deg, #f3f0ff 0%, #eae3ff 100%);
+  --chrome-bg: #f6f3ff;
   --surface-bg: #ffffff;
-  --surface-muted: #f8f5ff;
-  --border-subtle: #e0d6fa;
-  --text-primary: #1c1829;
-  --text-secondary: #51486b;
-  --text-muted: #7a7096;
+  --surface-muted: #f4f0ff;
+  --tab-active-bg: #ffffff;
+  --border-subtle: #dcd3f7;
+  --border-strong: #c4b5fd;
+  --accent-primary: #7c3aed;
+  --accent-soft: rgba(124, 58, 237, 0.11);
+  --text-primary: #1a1628;
+  --text-secondary: #4e446b;
+  --text-muted: #786d96;
+
+  --statusbar-bg: #4c1d95;
+  --statusbar-hover: #5b21b6;
+  --statusbar-text: #f5f3ff;
+  --statusbar-muted: #ddd6fe;
 
   --diff-del-color: #dc2626;
   --diff-del-bg: rgba(220, 38, 38, 0.08);
@@ -29,14 +40,24 @@
 }
 
 html.app-dark {
-  --app-bg: #0f0b1c;
-  --app-bg-gradient: linear-gradient(180deg, #120d22 0%, #0b0816 100%);
+  --app-bg: #0d0919;
+  --app-bg-gradient: linear-gradient(180deg, #100b1e 0%, #090612 100%);
+  --chrome-bg: #151026;
   --surface-bg: #18132a;
-  --surface-muted: #130f22;
-  --border-subtle: #2f264b;
+  --surface-muted: #120d22;
+  --tab-active-bg: #1e1736;
+  --border-subtle: #2b2147;
+  --border-strong: #43346e;
+  --accent-primary: #a78bfa;
+  --accent-soft: rgba(167, 139, 250, 0.16);
   --text-primary: #f5f3ff;
   --text-secondary: #c4b8e6;
   --text-muted: #8b7eb0;
+
+  --statusbar-bg: #3b0764;
+  --statusbar-hover: #4c1d95;
+  --statusbar-text: #f5f3ff;
+  --statusbar-muted: #c4b5fd;
 
   --diff-del-color: #f87171;
   --diff-del-bg: rgba(248, 113, 113, 0.14);

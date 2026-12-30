@@ -15,6 +15,7 @@ interface SidebarNodeData {
   workspaceId: string;
   projectId?: string;
   pageId?: string;
+  pageNumber?: number;
   pageStatus?: PageStatus;
   completedPages?: number;
   totalPages?: number;
@@ -41,16 +42,16 @@ export class SidebarComponent {
   readonly state = inject(AppStateService);
   private readonly messageService = inject(MessageService);
 
-  private readonly expandedKeys = signal<Record<string, boolean>>({
-    'ws-editorial': true,
-    'proj-annual-report': true,
-    'proj-launch-brief': true,
-    'ws-legal': true,
-    'proj-msa': true,
-  });
+  readonly filterQuery = signal<string>('');
+  readonly statusFilter = signal<'all' | PageStatus>('all');
+
+  private readonly expandedKeys = signal<Record<string, boolean>>({});
 
   readonly treeNodes = computed<TreeNode<SidebarNodeData>[]>(() => {
     const expanded = this.expandedKeys();
+    const query = this.filterQuery().trim().toLowerCase();
+    const sFilter = this.statusFilter();
+
     return this.state.workspaces().map((ws) => ({
       key: ws.id,
       label: ws.name,
@@ -60,6 +61,13 @@ export class SidebarComponent {
       data: { kind: 'workspace', workspaceId: ws.id },
       children: ws.projects.map((proj) => {
         const completedPages = proj.pages.filter((pg) => pg.status === 'complete').length;
+        const filteredPages = proj.pages.filter((pg) => {
+          const st = pg.status ?? 'pending';
+          if (sFilter !== 'all' && st !== sFilter) return false;
+          if (query && !pg.title.toLowerCase().includes(query)) return false;
+          return true;
+        });
+
         return {
           key: proj.id,
           label: proj.name,
@@ -73,10 +81,10 @@ export class SidebarComponent {
             completedPages,
             totalPages: proj.pages.length,
           },
-          children: proj.pages.map((pg) => ({
+          children: filteredPages.map((pg) => ({
             key: pg.id,
             label: pg.title,
-            icon: 'pi pi-file-edit',
+            icon: 'pi pi-file',
             leaf: true,
             selectable: true,
             data: {
@@ -84,6 +92,7 @@ export class SidebarComponent {
               workspaceId: ws.id,
               projectId: proj.id,
               pageId: pg.id,
+              pageNumber: pg.pageNumber,
               pageStatus: pg.status ?? 'pending',
               pendingCount: pg.hunks.filter((h) => h.status === 'pending').length,
               origin: pg.sourceOrigin,
@@ -108,12 +117,13 @@ export class SidebarComponent {
     return null;
   });
 
-  // Creation dialog state
-  dialogMode: 'workspace' | 'project' | 'page' | null = null;
+  // Creation & rename dialog state
+  dialogMode: 'workspace' | 'project' | 'page' | 'rename-project' | 'rename-page' | null = null;
   dialogVisible = false;
   dialogInput = '';
   targetWorkspaceId = '';
   targetProjectId = '';
+  targetPageId = '';
 
   onNodeSelect(event: TreeNodeSelectEvent): void {
     const data = event.node.data as SidebarNodeData | undefined;
@@ -153,6 +163,29 @@ export class SidebarComponent {
     this.dialogVisible = true;
   }
 
+  openRenameProject(workspaceId: string, projectId: string, currentName: string, event: Event): void {
+    event.stopPropagation();
+    this.dialogMode = 'rename-project';
+    this.targetWorkspaceId = workspaceId;
+    this.targetProjectId = projectId;
+    this.dialogInput = currentName;
+    this.dialogVisible = true;
+  }
+
+  openRenamePage(pageId: string, currentTitle: string, event: Event): void {
+    event.stopPropagation();
+    this.dialogMode = 'rename-page';
+    this.targetPageId = pageId;
+    this.dialogInput = currentTitle;
+    this.dialogVisible = true;
+  }
+
+  deletePage(workspaceId: string, projectId: string, pageId: string, event: Event): void {
+    event.stopPropagation();
+    this.state.deletePage(workspaceId, projectId, pageId);
+    this.messageService.add({ severity: 'info', summary: 'Page Removed', life: 1600 });
+  }
+
   deleteWorkspace(workspaceId: string, event: Event): void {
     event.stopPropagation();
     this.state.deleteWorkspace(workspaceId);
@@ -174,12 +207,22 @@ export class SidebarComponent {
   get dialogTitle(): string {
     if (this.dialogMode === 'workspace') return 'Create New Workspace';
     if (this.dialogMode === 'project') return 'Create New Project';
+    if (this.dialogMode === 'rename-project') return 'Rename Project';
+    if (this.dialogMode === 'rename-page') return 'Rename Page';
     return 'Add New Page';
+  }
+
+  get dialogSubmitLabel(): string {
+    return this.dialogMode === 'rename-project' || this.dialogMode === 'rename-page'
+      ? 'Save'
+      : 'Create';
   }
 
   get dialogPlaceholder(): string {
     if (this.dialogMode === 'workspace') return 'e.g. Marketing Copy';
-    if (this.dialogMode === 'project') return 'e.g. Spring Catalog.docx';
+    if (this.dialogMode === 'project' || this.dialogMode === 'rename-project') {
+      return 'e.g. Spring Catalog.docx';
+    }
     return 'e.g. Page 4 — Appendix';
   }
 
@@ -199,6 +242,12 @@ export class SidebarComponent {
       this.onNodeExpand(this.targetWorkspaceId);
       this.onNodeExpand(this.targetProjectId);
       this.messageService.add({ severity: 'success', summary: 'Page Added', detail: name, life: 2000 });
+    } else if (this.dialogMode === 'rename-project') {
+      this.state.renameProject(this.targetWorkspaceId, this.targetProjectId, name);
+      this.messageService.add({ severity: 'success', summary: 'Project Renamed', detail: name, life: 1800 });
+    } else if (this.dialogMode === 'rename-page') {
+      this.state.renamePage(this.targetPageId, name);
+      this.messageService.add({ severity: 'success', summary: 'Page Renamed', detail: name, life: 1800 });
     }
 
     this.dialogVisible = false;

@@ -52,4 +52,10 @@ describe('MarkdownCodecService', () => {
     expect(prompt).toContain('````markdown');
     expect(prompt).toContain(sourceMd);
   });
+
+  it('unwraps an outer fenced markdown block returned by an LLM', () => {
+    const wrapped = '```markdown\n# Cleaned Title\n\nProofread body.\n```';
+    expect(codec.unwrapMarkdownFence(wrapped)).toBe('# Cleaned Title\n\nProofread body.');
+    expect(codec.unwrapMarkdownFence('# Plain heading')).toBe('# Plain heading');
+  });
 });
