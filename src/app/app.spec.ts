@@ -25,7 +25,7 @@ describe('App', () => {
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(fixture.componentInstance).toBeTruthy();
-    expect(compiled.textContent).toContain('ProofDiff');
+    expect(compiled.textContent).toContain('DiffProject');
     expect(compiled.textContent).toContain('Start Proofreading');
   });
 

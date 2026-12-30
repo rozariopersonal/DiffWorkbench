@@ -1,4 +1,4 @@
-# ProofDiff UI Architecture & Implementation Plan
+# DiffProject UI Architecture & Implementation Plan
 
 ## 1. Tech Stack & Design System
 - **Framework**: Angular 21 (Standalone Components, Signals, Electron-ready SPA with SSR disabled)

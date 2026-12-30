@@ -1,9 +1,9 @@
 {
-  "name": "text-diff-editor",
+  "name": "diff-project",
   "version": "1.0.0",
-  "description": "ProofDiff — Desktop Proofreading & DOCX Diff Editor",
+  "description": "DiffProject — Desktop Proofreading & Markdown/DOCX Diff Editor",
   "author": "Arul Rozario <rozariopersonal@users.noreply.github.com>",
-  "homepage": "https://github.com/rozariopersonal/text-diff-editor",
+  "homepage": "https://github.com/rozariopersonal/DiffProject",
   "main": "electron/main.cjs",
   "scripts": {
     "ng": "ng",
@@ -17,13 +17,13 @@
     "electron:dist": "npm run build:electron && electron-builder --linux AppImage deb"
   },
   "build": {
-    "appId": "com.proofdiff.desktop",
-    "productName": "ProofDiff",
+    "appId": "com.diffproject.desktop",
+    "productName": "DiffProject",
     "directories": {
       "output": "release"
     },
     "files": [
-      "dist/text-diff-editor/browser/**/*",
+      "dist/diff-project/browser/**/*",
       "electron/**/*"
     ],
     "linux": {
@@ -35,8 +35,8 @@
       "category": "Office",
       "desktop": {
         "entry": {
-          "Name": "ProofDiff",
-          "Comment": "Proofreading & DOCX Diff Editor"
+          "Name": "DiffProject",
+          "Comment": "Proofreading & Markdown/DOCX Diff Editor"
         }
       },
       "artifactName": "${productName}-${version}-${arch}.${ext}"

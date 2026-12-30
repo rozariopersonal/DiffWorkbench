@@ -12,7 +12,7 @@ function createMainWindow() {
     height: 900,
     minWidth: 960,
     minHeight: 640,
-    title: 'ProofDiff',
+    title: 'DiffProject',
     backgroundColor: '#f4f4f5',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -26,7 +26,7 @@ function createMainWindow() {
   if (devUrl) {
     mainWindow.loadURL(devUrl);
   } else {
-    const indexPath = path.join(__dirname, '../dist/text-diff-editor/browser/index.html');
+    const indexPath = path.join(__dirname, '../dist/diff-project/browser/index.html');
     mainWindow.loadFile(indexPath);
   }
 
@@ -89,7 +89,7 @@ function registerIpcHandlers(dbPath) {
 }
 
 app.whenReady().then(async () => {
-  const dbPath = path.join(app.getPath('userData'), 'proofdiff.sqlite');
+  const dbPath = path.join(app.getPath('userData'), 'diffproject.sqlite');
   dbService = new DatabaseService(dbPath);
   await dbService.init();
 
