@@ -52,6 +52,7 @@ export interface EditorPage {
   title: string;
   pageNumber: number;
   status: PageStatus;
+  updatedAt?: number;
   sourceOrigin: 'MD' | 'DOCX' | 'PDF' | 'Manual';
   sourceHtml: string;
   correctedHtml: string;
@@ -64,6 +65,7 @@ export interface EditorPage {
 export interface EditorProject {
   id: string;
   name: string;
+  updatedAt?: number;
   sourceFileName?: string;
   sourceDocxBase64?: string;
   pages: EditorPage[];
@@ -72,6 +74,7 @@ export interface EditorProject {
 export interface EditorWorkspace {
   id: string;
   name: string;
+  updatedAt?: number;
   projects: EditorProject[];
 }
 
@@ -84,6 +87,46 @@ export interface PersistedAppState {
   showFinalTrackChanges: boolean;
 }
 
+export interface DriveSyncMetadata {
+  fileId: string;
+  name: string;
+  modifiedTime: string;
+  sizeBytes?: number;
+}
+
+export interface DriveSyncEnvelope {
+  schemaVersion: number;
+  exportedAt: number;
+  deviceName: string;
+  appVersion: string;
+  state: PersistedAppState;
+}
+
+export interface DriveMergeStats {
+  addedWorkspaces: number;
+  addedProjects: number;
+  addedPages: number;
+  updatedFromRemote: number;
+  keptLocal: number;
+}
+
+export interface ElectronDriveConfig {
+  clientId: string;
+  hasClientSecret: boolean;
+  hasRefreshToken: boolean;
+  email?: string;
+  expiresAt?: number;
+  autoSync?: boolean;
+}
+
+export interface ElectronDriveAuthResult {
+  ok: boolean;
+  accessToken?: string;
+  expiresAt?: number;
+  email?: string;
+  error?: string;
+}
+
 export interface ElectronBridge {
   isElectron: boolean;
   loadState: () => Promise<PersistedAppState | null>;
@@ -91,6 +134,18 @@ export interface ElectronBridge {
   openDocumentFile: () => Promise<{ fileName: string; base64: string; text?: string } | null>;
   saveDocxFile: (defaultName: string, base64: string) => Promise<{ filePath: string } | null>;
   getAppInfo: () => Promise<{ version: string; dbPath: string; platform: string }>;
+  driveLoadConfig?: () => Promise<ElectronDriveConfig>;
+  driveSaveSettings?: (settings: {
+    clientId: string;
+    clientSecret?: string;
+    autoSync?: boolean;
+  }) => Promise<boolean>;
+  driveSignIn?: (config: {
+    clientId: string;
+    clientSecret?: string;
+  }) => Promise<ElectronDriveAuthResult>;
+  driveGetToken?: () => Promise<ElectronDriveAuthResult>;
+  driveSignOut?: () => Promise<boolean>;
 }
 
 declare global {

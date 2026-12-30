@@ -27,6 +27,8 @@ export class AppStateService {
   readonly sidebarCollapsed = signal<boolean>(false);
   readonly showFinalTrackChanges = signal<boolean>(true);
   readonly commandPaletteOpen = signal<boolean>(false);
+  readonly driveDialogOpen = signal<boolean>(false);
+  readonly lastLocalMutationAt = signal<number>(0);
   readonly hydrated = signal<boolean>(false);
   readonly appVersion = '2.0.2';
   readonly storageLabel = computed(() =>
@@ -323,16 +325,74 @@ export class AppStateService {
     return nextStatus;
   }
 
+  getPersistedSnapshot(): PersistedAppState {
+    return {
+      workspaces: this.workspaces(),
+      activeWorkspaceId: this.activeWorkspaceId(),
+      activeProjectId: this.activeProjectId(),
+      activePageId: this.activePageId(),
+      darkMode: this.darkMode(),
+      showFinalTrackChanges: this.showFinalTrackChanges(),
+    };
+  }
+
+  applySyncedState(synced: PersistedAppState): void {
+    const normalizedWorkspaces = this.normalizeWorkspaces(synced.workspaces ?? []);
+    this.workspaces.set(normalizedWorkspaces);
+
+    const currWsId = this.activeWorkspaceId();
+    const hasCurrWs = normalizedWorkspaces.some((w) => w.id === currWsId);
+    const nextWs = hasCurrWs
+      ? normalizedWorkspaces.find((w) => w.id === currWsId)!
+      : normalizedWorkspaces.find((w) => w.id === synced.activeWorkspaceId) ??
+        normalizedWorkspaces[0];
+
+    const currProjId = this.activeProjectId();
+    const nextProj =
+      nextWs?.projects.find((p) => p.id === currProjId) ??
+      nextWs?.projects.find((p) => p.id === synced.activeProjectId) ??
+      nextWs?.projects[0];
+
+    const currPageId = this.activePageId();
+    const nextPage =
+      nextProj?.pages.find((pg) => pg.id === currPageId) ??
+      nextProj?.pages.find((pg) => pg.id === synced.activePageId) ??
+      nextProj?.pages[0];
+
+    this.activeWorkspaceId.set(nextWs?.id ?? '');
+    this.activeProjectId.set(nextProj?.id ?? '');
+    this.activePageId.set(nextPage?.id ?? '');
+  }
+
+  openDriveDialog(): void {
+    this.driveDialogOpen.set(true);
+  }
+
+  closeDriveDialog(): void {
+    this.driveDialogOpen.set(false);
+  }
+
   private updatePageById(pageId: string, updater: (pg: EditorPage) => EditorPage): void {
+    const now = Date.now();
+    let changed = false;
     this.workspaces.update((list) =>
       list.map((ws) => ({
         ...ws,
         projects: ws.projects.map((proj) => ({
           ...proj,
-          pages: proj.pages.map((pg) => (pg.id === pageId ? updater(pg) : pg)),
+          pages: proj.pages.map((pg) => {
+            if (pg.id !== pageId) return pg;
+            const updated = updater(pg);
+            if (updated === pg) return pg;
+            changed = true;
+            return { ...updated, updatedAt: now };
+          }),
         })),
       }))
     );
+    if (changed) {
+      this.lastLocalMutationAt.set(now);
+    }
   }
 
   addWorkspace(name: string): void {
@@ -358,6 +418,7 @@ export class AppStateService {
       },
     ]);
     this.selectPage(wsId, projId, pageId);
+    this.lastLocalMutationAt.set(Date.now());
   }
 
   addProject(workspaceId: string, name: string): void {
@@ -378,6 +439,7 @@ export class AppStateService {
       )
     );
     this.selectPage(workspaceId, projId, pageId);
+    this.lastLocalMutationAt.set(Date.now());
   }
 
   addPage(workspaceId: string, projectId: string, title: string): void {
@@ -401,6 +463,7 @@ export class AppStateService {
       )
     );
     this.selectPage(workspaceId, projectId, pageId);
+    this.lastLocalMutationAt.set(Date.now());
   }
 
   deleteWorkspace(workspaceId: string): void {
@@ -413,6 +476,7 @@ export class AppStateService {
       this.activeProjectId.set(firstProj?.id ?? '');
       this.activePageId.set(firstPage?.id ?? '');
     }
+    this.lastLocalMutationAt.set(Date.now());
   }
 
   renameProject(workspaceId: string, projectId: string, newName: string): void {
@@ -428,6 +492,7 @@ export class AppStateService {
             }
       )
     );
+    this.lastLocalMutationAt.set(Date.now());
   }
 
   renamePage(pageId: string, newTitle: string): void {
@@ -462,6 +527,7 @@ export class AppStateService {
       const proj = ws?.projects.find((p) => p.id === projectId);
       this.activePageId.set(proj?.pages[0]?.id ?? '');
     }
+    this.lastLocalMutationAt.set(Date.now());
   }
 
   async importDocument(options: {
@@ -496,6 +562,13 @@ export class AppStateService {
       };
     }
 
+    const importedAt = Date.now();
+    newProject = {
+      ...newProject,
+      updatedAt: importedAt,
+      pages: newProject.pages.map((pg) => ({ ...pg, updatedAt: pg.updatedAt ?? importedAt })),
+    };
+
     if (options.targetMode === 'new-workspace' || this.workspaces().length === 0) {
       const wsId = `ws-imp-${Date.now()}`;
       const wsName =
@@ -516,6 +589,7 @@ export class AppStateService {
       this.selectPage(targetWsId, projId, newProject.pages[0].id);
     }
 
+    this.lastLocalMutationAt.set(importedAt);
     return newProject.pages.length;
   }
 
@@ -574,20 +648,7 @@ export class AppStateService {
     try {
       const saved = await this.persistence.loadState();
       if (saved && Array.isArray(saved.workspaces)) {
-        const normalizedWorkspaces = saved.workspaces.map((ws) => ({
-          ...ws,
-          projects: (ws.projects ?? []).map((proj) => ({
-            ...proj,
-            pages: (proj.pages ?? []).map((pg) => ({
-              ...pg,
-              status: this.normalizePageStatus(pg.status),
-              hunks:
-                pg.sourceHtml === pg.correctedHtml
-                  ? []
-                  : this.diffEngine.computeHunks(pg.sourceHtml, pg.correctedHtml, pg.hunks ?? []),
-            })),
-          })),
-        }));
+        const normalizedWorkspaces = this.normalizeWorkspaces(saved.workspaces);
         this.workspaces.set(normalizedWorkspaces);
         this.activeWorkspaceId.set(
           saved.activeWorkspaceId || normalizedWorkspaces[0]?.id || ''
@@ -622,11 +683,29 @@ export class AppStateService {
       title,
       pageNumber,
       status: 'pending',
+      updatedAt: Date.now(),
       sourceOrigin,
       sourceHtml,
       correctedHtml,
       hunks: this.diffEngine.computeHunks(sourceHtml, correctedHtml),
     };
+  }
+
+  private normalizeWorkspaces(workspaces: EditorWorkspace[]): EditorWorkspace[] {
+    return workspaces.map((ws) => ({
+      ...ws,
+      projects: (ws.projects ?? []).map((proj) => ({
+        ...proj,
+        pages: (proj.pages ?? []).map((pg) => ({
+          ...pg,
+          status: this.normalizePageStatus(pg.status),
+          hunks:
+            pg.sourceHtml === pg.correctedHtml
+              ? []
+              : this.diffEngine.computeHunks(pg.sourceHtml, pg.correctedHtml, pg.hunks ?? []),
+        })),
+      })),
+    }));
   }
 
   private normalizePageStatus(status: unknown): PageStatus {

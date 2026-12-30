@@ -1,0 +1,193 @@
+<p-dialog
+  header="Google Drive Sync (Multi-Device)"
+  [(visible)]="visible"
+  [modal]="true"
+  [style]="{ width: '560px' }"
+  [dismissableMask]="true"
+>
+  <div class="drive-dialog">
+    <div class="drive-status-banner" [class.is-connected]="drive.connected()">
+      <div class="status-left">
+        <i [class]="drive.connected() ? 'pi pi-cloud-upload' : 'pi pi-cloud'"></i>
+        <div>
+          <div class="status-title">
+            {{ drive.connected() ? 'Connected to Google Drive' : 'Not Connected' }}
+          </div>
+          <div class="status-sub">
+            @if (drive.connected()) {
+              {{ drive.email() || 'Google Account' }} · Last synced: {{ formatTimestamp(drive.lastSyncedAt()) }}
+            } @else {
+              Sign in with the same Google account &amp; Client ID on Linux, Windows, or Web to sync.
+            }
+          </div>
+        </div>
+      </div>
+      @if (drive.connected()) {
+        <p-button
+          label="Sign Out"
+          size="small"
+          [text]="true"
+          severity="secondary"
+          (onClick)="onSignOut()"
+        />
+      }
+    </div>
+
+    @if (drive.lastError()) {
+      <div class="drive-error" role="alert">
+        <i class="pi pi-exclamation-triangle"></i>
+        <span>{{ drive.lastError() }}</span>
+      </div>
+    }
+
+    <div class="sync-cards-grid">
+      <div class="sync-card">
+        <div class="sync-card-title">
+          <i class="pi pi-desktop"></i>
+          <span>This Device ({{ state.storageLabel() }})</span>
+        </div>
+        <div class="sync-card-metric">
+          {{ localSummary().workspaces }} workspace(s) · {{ localSummary().pages }} page(s)
+        </div>
+        <div class="sync-card-sub">
+          Tracks per-page edit timestamps so multi-device edits merge cleanly.
+        </div>
+      </div>
+
+      <div class="sync-card">
+        <div class="sync-card-header-row">
+          <div class="sync-card-title">
+            <i class="pi pi-google"></i>
+            <span>Drive Snapshot</span>
+          </div>
+          @if (drive.connected()) {
+            <button
+              type="button"
+              class="mini-refresh-btn"
+              (click)="drive.refreshRemoteInfo()"
+              title="Refresh Drive status"
+              aria-label="Refresh Drive status"
+            >
+              <i class="pi pi-refresh" [class.pi-spin]="drive.syncing()"></i>
+            </button>
+          }
+        </div>
+        @if (drive.remoteSummary(); as remote) {
+          <div class="sync-card-metric">
+            {{ remote.workspaces }} workspace(s) · {{ remote.pages }} page(s)
+          </div>
+          <div class="sync-card-sub">
+            Updated {{ formatTimestamp(remote.exportedAt || drive.remoteMetadata()?.modifiedTime) }}
+            @if (remote.deviceName) {
+              · {{ remote.deviceName }}
+            }
+          </div>
+        } @else {
+          <div class="sync-card-metric">
+            {{ drive.connected() ? 'No Drive backup yet' : 'Connect to inspect Drive' }}
+          </div>
+          <div class="sync-card-sub">
+            Stored at <code>DiffWorkbench/diffworkbench-sync.json</code>
+          </div>
+        }
+      </div>
+    </div>
+
+    @if (drive.connected()) {
+      <div class="sync-actions-row">
+        <p-button
+          label="Sync Now (Smart Merge)"
+          icon="pi pi-sync"
+          [loading]="drive.syncing()"
+          (onClick)="onSmartSync()"
+        />
+        <p-button
+          label="Push Local → Drive"
+          icon="pi pi-upload"
+          [outlined]="true"
+          severity="secondary"
+          [disabled]="drive.syncing()"
+          (onClick)="onPushNow()"
+        />
+        <p-button
+          label="Restore Drive → Local"
+          icon="pi pi-download"
+          [outlined]="true"
+          severity="warn"
+          [disabled]="drive.syncing() || !drive.remoteMetadata()"
+          (onClick)="onRestoreFromDrive()"
+          pTooltip="Overwrite local workspaces with the Google Drive snapshot"
+        />
+      </div>
+
+      <label class="autosync-row">
+        <input
+          type="checkbox"
+          [ngModel]="drive.autoSync()"
+          (ngModelChange)="onToggleAutoSync($event)"
+        />
+        <span>Auto-sync changes to Google Drive after local edits</span>
+      </label>
+    }
+
+    <div class="setup-section">
+      <button
+        type="button"
+        class="setup-toggle"
+        (click)="setupExpanded.set(!setupExpanded())"
+      >
+        <span>
+          <i class="pi pi-key"></i>
+          Google OAuth Client Setup (Use Same Client ID Across Devices)
+        </span>
+        <i [class]="setupExpanded() ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"></i>
+      </button>
+
+      @if (setupExpanded()) {
+        <div class="setup-body">
+          <ol class="setup-steps">
+            <li>Open Google Cloud Console → <strong>APIs &amp; Services</strong> → enable <strong>Google Drive API</strong>.</li>
+            <li>Under <strong>Credentials</strong>, create an <strong>OAuth 2.0 Client ID</strong> (<em>Desktop app</em> for Electron; add <code>http://localhost:4200</code> under Authorized JS Origins if using the Web app).</li>
+            <li>Uses least-privilege <code>drive.file</code> scope (only accesses the <code>DiffWorkbench</code> folder it creates).</li>
+          </ol>
+
+          <div class="field-group">
+            <label for="gdrive-client-id" class="field-label">Google OAuth Client ID</label>
+            <input
+              id="gdrive-client-id"
+              type="text"
+              pInputText
+              [(ngModel)]="clientIdInput"
+              placeholder="1234567890-abc....apps.googleusercontent.com"
+            />
+          </div>
+
+          @if (drive.isElectron) {
+            <div class="field-group">
+              <label for="gdrive-client-secret" class="field-label">
+                Client Secret (if required by your OAuth client)
+              </label>
+              <input
+                id="gdrive-client-secret"
+                type="password"
+                pInputText
+                [(ngModel)]="clientSecretInput"
+                [placeholder]="drive.hasClientSecret() ? 'Saved locally (enter only to replace)' : 'Optional for PKCE Desktop clients'"
+              />
+            </div>
+          }
+
+          <div class="setup-actions">
+            <p-button
+              [label]="drive.connected() ? 'Reconnect Google Account' : 'Sign in with Google'"
+              icon="pi pi-google"
+              [loading]="drive.syncing()"
+              [disabled]="!clientIdInput.trim()"
+              (onClick)="onSignIn()"
+            />
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</p-dialog>

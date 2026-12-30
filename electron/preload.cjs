@@ -8,4 +8,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   saveDocxFile: (defaultName, base64) =>
     ipcRenderer.invoke('dialog:saveDocx', { defaultName, base64 }),
   getAppInfo: () => ipcRenderer.invoke('app:info'),
+  driveLoadConfig: () => ipcRenderer.invoke('gdrive:loadConfig'),
+  driveSaveSettings: (settings) => ipcRenderer.invoke('gdrive:saveSettings', settings),
+  driveSignIn: (config) => ipcRenderer.invoke('gdrive:signIn', config),
+  driveGetToken: () => ipcRenderer.invoke('gdrive:getToken'),
+  driveSignOut: () => ipcRenderer.invoke('gdrive:signOut'),
 });

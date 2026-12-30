@@ -11,9 +11,11 @@ import { MessageService } from 'primeng/api';
 import { TopbarComponent } from './components/topbar/topbar.component';
 import { SidebarComponent } from './components/sidebar/sidebar.component';
 import { WorkbenchComponent } from './components/workbench/workbench.component';
+import { DriveSyncDialogComponent } from './components/drive-sync-dialog/drive-sync-dialog.component';
 import { getPageStatusMeta, PageStatus } from './models/editor.models';
 import { AppStateService } from './services/app-state.service';
 import { DocxCodecService } from './services/docx-codec.service';
+import { GoogleDriveSyncService } from './services/google-drive-sync.service';
 import { MarkdownCodecService } from './services/markdown-codec.service';
 
 export interface PaletteEntry {
@@ -42,12 +44,14 @@ export interface PaletteEntry {
     TopbarComponent,
     SidebarComponent,
     WorkbenchComponent,
+    DriveSyncDialogComponent,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
 export class App {
   readonly state = inject(AppStateService);
+  readonly drive = inject(GoogleDriveSyncService);
   private readonly docxCodec = inject(DocxCodecService);
   private readonly markdownCodec = inject(MarkdownCodecService);
   private readonly messageService = inject(MessageService);
@@ -155,6 +159,22 @@ export class App {
     }
 
     entries.push(
+      {
+        id: 'cmd-drive-sync',
+        kind: 'command',
+        label: this.drive.connected() ? 'Sync Now with Google Drive' : 'Connect Google Drive Sync',
+        detail: this.drive.connected()
+          ? 'Smart merge across devices & upload to Drive'
+          : 'Sign in with Google to sync SQLite/IndexedDB across devices',
+        icon: 'pi pi-cloud',
+        action: () => {
+          if (this.drive.connected()) {
+            void this.drive.syncSmart();
+          } else {
+            this.state.openDriveDialog();
+          }
+        },
+      },
       {
         id: 'cmd-import',
         kind: 'command',

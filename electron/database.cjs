@@ -49,6 +49,7 @@ class DatabaseService {
         title TEXT NOT NULL,
         page_number INTEGER NOT NULL,
         status TEXT NOT NULL DEFAULT 'pending',
+        updated_at INTEGER,
         source_origin TEXT NOT NULL,
         source_html TEXT NOT NULL,
         corrected_html TEXT NOT NULL,
@@ -86,6 +87,9 @@ class DatabaseService {
     if (!pageColumns.some((col) => col.name === 'status')) {
       this.db.run("ALTER TABLE pages ADD COLUMN status TEXT NOT NULL DEFAULT 'pending'");
     }
+    if (!pageColumns.some((col) => col.name === 'updated_at')) {
+      this.db.run('ALTER TABLE pages ADD COLUMN updated_at INTEGER');
+    }
   }
 
   loadState() {
@@ -98,7 +102,7 @@ class DatabaseService {
       'SELECT id, workspace_id, name, source_file_name, source_docx_base64 FROM projects ORDER BY sort_order ASC'
     );
     const pageRows = this.queryAll(
-      'SELECT id, project_id, title, page_number, status, source_origin, source_html, corrected_html, manual_final_html, docx_para_start, docx_para_end FROM pages ORDER BY page_number ASC'
+      'SELECT id, project_id, title, page_number, status, updated_at, source_origin, source_html, corrected_html, manual_final_html, docx_para_start, docx_para_end FROM pages ORDER BY page_number ASC'
     );
     const hunkRows = this.queryAll(
       'SELECT id, page_id, block_index, source_start, source_end, section_label, status, original_fragment, accepted_fragment, segments_json, kind, block_tag FROM hunks ORDER BY sort_order ASC'
@@ -132,6 +136,7 @@ class DatabaseService {
         title: row.title,
         pageNumber: row.page_number,
         status: ['pending', 'in_progress', 'complete'].includes(row.status) ? row.status : 'pending',
+        updatedAt: row.updated_at !== null && row.updated_at !== undefined ? row.updated_at : undefined,
         sourceOrigin: row.source_origin,
         sourceHtml: row.source_html,
         correctedHtml: row.corrected_html,
@@ -190,7 +195,7 @@ class DatabaseService {
         'INSERT INTO projects (id, workspace_id, name, source_file_name, source_docx_base64, sort_order) VALUES (?, ?, ?, ?, ?, ?)'
       );
       const insPage = this.db.prepare(
-        'INSERT INTO pages (id, project_id, title, page_number, status, source_origin, source_html, corrected_html, manual_final_html, docx_para_start, docx_para_end) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        'INSERT INTO pages (id, project_id, title, page_number, status, updated_at, source_origin, source_html, corrected_html, manual_final_html, docx_para_start, docx_para_end) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
       );
       const insHunk = this.db.prepare(
         'INSERT INTO hunks (id, page_id, sort_order, block_index, source_start, source_end, section_label, status, original_fragment, accepted_fragment, segments_json, kind, block_tag) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
@@ -214,6 +219,7 @@ class DatabaseService {
               pg.title,
               pg.pageNumber ?? pgIdx + 1,
               pg.status ?? 'pending',
+              pg.updatedAt !== undefined ? pg.updatedAt : null,
               pg.sourceOrigin ?? 'Manual',
               pg.sourceHtml ?? '',
               pg.correctedHtml ?? '',

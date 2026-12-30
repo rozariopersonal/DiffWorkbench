@@ -8,6 +8,7 @@ import { MessageService } from 'primeng/api';
 import { PAGE_STATUS_OPTIONS, PageStatus, getPageStatusMeta } from '../../models/editor.models';
 import { AppStateService } from '../../services/app-state.service';
 import { DocxCodecService } from '../../services/docx-codec.service';
+import { GoogleDriveSyncService } from '../../services/google-drive-sync.service';
 
 @Component({
   selector: 'app-topbar',
@@ -18,6 +19,7 @@ import { DocxCodecService } from '../../services/docx-codec.service';
 })
 export class TopbarComponent {
   readonly state = inject(AppStateService);
+  readonly drive = inject(GoogleDriveSyncService);
   private readonly docxCodec = inject(DocxCodecService);
   private readonly messageService = inject(MessageService);
 

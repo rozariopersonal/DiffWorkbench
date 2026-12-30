@@ -29,6 +29,15 @@
         <i class="pi pi-database"></i>
         {{ state.storageLabel() }}
       </span>
+      <button
+        type="button"
+        class="sb-item sb-btn"
+        (click)="state.openDriveDialog()"
+        title="Configure or trigger Google Drive Multi-Device Sync"
+      >
+        <i [class]="drive.syncing() ? 'pi pi-spin pi-spinner' : 'pi pi-cloud'"></i>
+        Drive: {{ drive.statusText() }}
+      </button>
       @if (state.activePage(); as page) {
         <button
           type="button"
@@ -206,18 +215,9 @@
   </div>
 
   <ng-template #footer>
-    <p-button
-      label="Cancel"
-      [text]="true"
-      severity="secondary"
-      (onClick)="importDialogVisible = false"
-    />
-    <p-button
-      label="Import &amp; Split Pages"
-      icon="pi pi-file-import"
-      [loading]="importing"
-      [disabled]="!importFileBase64 && importFileText === undefined"
-      (onClick)="confirmImport()"
-    />
+    <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="importDialogVisible = false" />
+    <p-button label="Import &amp; Split Pages" icon="pi pi-file-import" [loading]="importing" [disabled]="!importFileBase64 && importFileText === undefined" (onClick)="confirmImport()" />
   </ng-template>
 </p-dialog>
+
+<app-drive-sync-dialog />
