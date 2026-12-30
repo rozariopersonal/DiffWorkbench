@@ -21,8 +21,10 @@ describe('MarkdownSurfaceComponent (Find & Replace)', () => {
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('Find');
-    expect(el.textContent).not.toContain('Find/Replace');
+    const findBtn = el.querySelector('button.find-toggle-btn') as HTMLButtonElement;
+    expect(findBtn).not.toBeNull();
+    expect(findBtn.getAttribute('aria-label')).toBe('Find in text');
+    expect(findBtn.textContent?.trim()).toBe('');
 
     comp.openFind(false);
     comp.onFindQueryChange('alpha');

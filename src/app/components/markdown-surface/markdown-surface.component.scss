@@ -93,6 +93,13 @@
   border-color: var(--accent-primary, var(--text-primary));
 }
 
+.find-toggle-btn {
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  justify-content: center;
+}
+
 .editable-pill {
   display: inline-flex;
   align-items: center;
