@@ -33,7 +33,7 @@ export class AppStateService {
   readonly deletedPageIds = signal<Record<string, number>>({});
   readonly lastLocalMutationAt = signal<number>(0);
   readonly hydrated = signal<boolean>(false);
-  readonly appVersion = '2.1.0';
+  readonly appVersion = '2.2.0';
   readonly storageLabel = computed(() =>
     this.persistence.isElectron ? 'SQLite Local DB' : 'IndexedDB Local Persistence'
   );
