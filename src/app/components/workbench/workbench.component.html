@@ -306,39 +306,21 @@
     <!-- COLUMN 3: FINAL PAGE (Live Markdown + Export .docx) -->
     <ng-template pTemplate="panel">
       <section class="panel" aria-labelledby="output-panel-title">
-        <div class="panel-header ide-tab-header">
+        <div class="panel-header ide-tab-header final-panel-header">
           <div class="ide-tab is-active">
             <span class="panel-step step-output">3</span>
             <h2 id="output-panel-title" class="panel-title">Final Page</h2>
             <span class="tab-ext">.md</span>
           </div>
           <div class="panel-meta">
-            @if (state.hasManualFinalEdits()) {
-              <p-button
-                label="Reset"
-                icon="pi pi-history"
-                size="small"
-                [text]="true"
-                severity="warn"
-                (onClick)="onResetFinalEdits()"
-                pTooltip="Discard manual edits and resync from accepted diffs"
-              />
-            }
-            <p-button
-              [icon]="state.showFinalTrackChanges() ? 'pi pi-eye' : 'pi pi-eye-slash'"
-              [label]="state.showFinalTrackChanges() ? 'Changes: On' : 'Changes: Off'"
-              size="small"
-              [outlined]="true"
-              [severity]="state.showFinalTrackChanges() ? 'success' : 'secondary'"
-              (onClick)="state.toggleFinalTrackChanges()"
-              pTooltip="Toggle red strikethrough (old) and green text (new) for accepted changes"
-            />
             <span class="word-badge">{{ outputWordCount() }}w</span>
             <p-button
               icon="pi pi-download"
+              label=".md"
               size="small"
-              [text]="true"
+              [outlined]="true"
               severity="secondary"
+              styleClass="btn-download-md"
               (onClick)="onExportPageMarkdown()"
               pTooltip="Download Final Page as .md"
               ariaLabel="Download Final Page as .md"
@@ -348,11 +330,34 @@
               size="small"
               [text]="true"
               severity="secondary"
+              styleClass="panel-icon-btn"
               (onClick)="onCopyOutput()"
               pTooltip="Copy Final Page as Markdown"
               ariaLabel="Copy Final Page as Markdown"
             />
           </div>
+        </div>
+        <div class="final-sub-toolbar">
+          <p-button
+            [icon]="state.showFinalTrackChanges() ? 'pi pi-eye' : 'pi pi-eye-slash'"
+            [label]="state.showFinalTrackChanges() ? 'Changes: On' : 'Changes: Off'"
+            size="small"
+            [outlined]="true"
+            [severity]="state.showFinalTrackChanges() ? 'success' : 'secondary'"
+            (onClick)="state.toggleFinalTrackChanges()"
+            pTooltip="Toggle red strikethrough (old) and green text (new) for accepted changes"
+          />
+          @if (state.hasManualFinalEdits()) {
+            <p-button
+              label="Reset Edits"
+              icon="pi pi-history"
+              size="small"
+              [text]="true"
+              severity="warn"
+              (onClick)="onResetFinalEdits()"
+              pTooltip="Discard manual edits and resync from accepted diffs"
+            />
+          }
         </div>
 
         <app-markdown-surface
