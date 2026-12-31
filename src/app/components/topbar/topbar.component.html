@@ -79,18 +79,6 @@
       pTooltip="Import Markdown (.md) or Word (.docx)"
       tooltipPosition="bottom"
     />
-    @if (state.activePage()) {
-      <p-menu #exportMenu [model]="exportMenuItems" [popup]="true" appendTo="body" />
-      <p-button
-        label="Export"
-        icon="pi pi-download"
-        iconPos="left"
-        size="small"
-        (onClick)="exportMenu.toggle($event)"
-        pTooltip="Export project as .docx or .md"
-        tooltipPosition="bottom"
-      />
-    }
     <span class="v-divider"></span>
     @if (collab.activeWorkspaceCollaborators().length > 0) {
       <button

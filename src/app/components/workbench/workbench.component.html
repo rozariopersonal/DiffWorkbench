@@ -393,6 +393,25 @@
           </div>
           <div class="panel-meta">
             <span class="word-badge">{{ outputWordCount() }}w</span>
+            <button
+              type="button"
+              class="tb-btn"
+              (click)="onExportPageMarkdown()"
+              title="Download Final Page as .md"
+              aria-label="Download Final Page as .md"
+            >
+              <i class="pi pi-download"></i>
+              <span>.md</span>
+            </button>
+            <p-menu #exportMenu [model]="exportMenuItems" [popup]="true" appendTo="body" />
+            <p-button
+              label="Export"
+              icon="pi pi-download"
+              size="small"
+              (onClick)="exportMenu.toggle($event)"
+              pTooltip="Export project as .docx or .md"
+              tooltipPosition="bottom"
+            />
           </div>
         </div>
         <div class="panel-action-bar" role="toolbar" aria-label="Final Page actions">
@@ -423,16 +442,6 @@
             <button
               type="button"
               class="tb-btn"
-              (click)="onExportPageMarkdown()"
-              title="Download Final Page as .md"
-              aria-label="Download Final Page as .md"
-            >
-              <i class="pi pi-download"></i>
-              <span>.md</span>
-            </button>
-            <button
-              type="button"
-              class="tb-btn"
               [class.is-active]="finalSurface.rawMode()"
               (click)="finalSurface.toggleRawMode()"
               title="Toggle Raw Markdown (.md)"
@@ -442,12 +451,13 @@
             </button>
             <button
               type="button"
-              class="tb-btn tb-icon-only"
+              class="tb-btn"
               (click)="onCopyOutput()"
               title="Copy Final Page as Markdown"
               aria-label="Copy Final Page as Markdown"
             >
               <i class="pi pi-copy"></i>
+              <span>Copy</span>
             </button>
           </div>
         </div>

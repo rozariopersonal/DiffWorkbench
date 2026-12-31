@@ -16,8 +16,10 @@ import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 import { DialogModule } from 'primeng/dialog';
 import { SelectModule } from 'primeng/select';
-import { MessageService } from 'primeng/api';
+import { MenuModule } from 'primeng/menu';
+import { MenuItem, MessageService } from 'primeng/api';
 import { AppStateService } from '../../services/app-state.service';
+import { DocxCodecService } from '../../services/docx-codec.service';
 import { FirebaseCollabService } from '../../services/firebase-collab.service';
 import { MarkdownCodecService } from '../../services/markdown-codec.service';
 import {
@@ -41,6 +43,7 @@ import { MarkdownSurfaceComponent } from '../markdown-surface/markdown-surface.c
     TooltipModule,
     DialogModule,
     SelectModule,
+    MenuModule,
     MarkdownSurfaceComponent,
   ],
   templateUrl: './workbench.component.html',
@@ -49,10 +52,23 @@ import { MarkdownSurfaceComponent } from '../markdown-surface/markdown-surface.c
 export class WorkbenchComponent {
   readonly state = inject(AppStateService);
   readonly collab = inject(FirebaseCollabService);
+  private readonly docxCodec = inject(DocxCodecService);
   private readonly markdownCodec = inject(MarkdownCodecService);
   private readonly messageService = inject(MessageService);
 
   readonly statusOptions = PAGE_STATUS_OPTIONS;
+  readonly exportMenuItems: MenuItem[] = [
+    {
+      label: 'Export Project (.docx)',
+      icon: 'pi pi-file-word',
+      command: () => void this.onExportProjectDocx(),
+    },
+    {
+      label: 'Export Project (.md)',
+      icon: 'pi pi-file-export',
+      command: () => this.onExportProjectMarkdown(),
+    },
+  ];
   readonly isReadOnlyByLock = computed(() => this.collab.lockMode() === 'readonly');
   readonly isActiveWorkspaceOwner = computed(() => {
     const ws = this.state.activeWorkspace();
@@ -387,6 +403,66 @@ export class WorkbenchComponent {
       detail: `Saved "${exported.fileName}".`,
       life: 2000,
     });
+  }
+
+  onExportProjectMarkdown(): void {
+    const exported = this.state.exportActiveProjectMarkdown();
+    if (!exported) return;
+    const blob = new Blob([exported.content], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = exported.fileName;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    this.messageService.add({
+      severity: 'success',
+      summary: 'Exported Project .md',
+      detail: `Downloaded "${exported.fileName}".`,
+      life: 2400,
+    });
+  }
+
+  async onExportProjectDocx(): Promise<void> {
+    try {
+      const exported = await this.state.exportActiveProjectDocx();
+      if (!exported) return;
+
+      if (window.electronAPI?.isElectron) {
+        const res = await window.electronAPI.saveDocxFile(exported.fileName, exported.base64);
+        if (res) {
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Exported .docx',
+            detail: `Saved to ${res.filePath}`,
+            life: 3000,
+          });
+        }
+        return;
+      }
+
+      const blob = this.docxCodec.base64ToBlob(exported.base64);
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = exported.fileName;
+      anchor.click();
+      URL.revokeObjectURL(url);
+
+      this.messageService.add({
+        severity: 'success',
+        summary: 'Exported .docx',
+        detail: `Downloaded "${exported.fileName}" with preserved formatting.`,
+        life: 2600,
+      });
+    } catch (err) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Export Failed',
+        detail: err instanceof Error ? err.message : 'Could not export .docx file.',
+        life: 3200,
+      });
+    }
   }
 
   createQuickWorkspace(): void {
