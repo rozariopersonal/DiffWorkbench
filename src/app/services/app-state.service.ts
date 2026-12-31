@@ -30,7 +30,7 @@ export class AppStateService {
   readonly driveDialogOpen = signal<boolean>(false);
   readonly lastLocalMutationAt = signal<number>(0);
   readonly hydrated = signal<boolean>(false);
-  readonly appVersion = '2.0.2';
+  readonly appVersion = '2.1.0';
   readonly storageLabel = computed(() =>
     this.persistence.isElectron ? 'SQLite Local DB' : 'IndexedDB Local Persistence'
   );

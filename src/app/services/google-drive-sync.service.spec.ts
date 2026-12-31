@@ -275,7 +275,7 @@ describe('GoogleDriveSyncService', () => {
       schemaVersion: 1,
       exportedAt: 6000,
       deviceName: 'Windows Desktop',
-      appVersion: '2.0.2',
+      appVersion: '2.1.0',
       state: {
         workspaces: [
           {
@@ -363,7 +363,7 @@ describe('GoogleDriveSyncService', () => {
       schemaVersion: 1,
       exportedAt: 9000,
       deviceName: 'Web',
-      appVersion: '2.0.2',
+      appVersion: '2.1.0',
       state: {
         workspaces: [
           {
