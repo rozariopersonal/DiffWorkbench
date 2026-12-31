@@ -33,21 +33,6 @@
     >
       <i class="pi pi-search"></i>
     </button>
-    <button
-      type="button"
-      class="raw-toggle-btn"
-      [class.is-active]="rawMode()"
-      (click)="toggleRawMode()"
-      title="Switch between Live Markdown and Raw .md"
-    >
-      {{ rawMode() ? 'Live View' : 'Raw .md' }}
-    </button>
-    @if (editable) {
-      <span class="editable-pill" [class.is-focused]="focused()">
-        <i class="pi pi-pencil"></i>
-        Live MD
-      </span>
-    }
   </div>
 </div>
 

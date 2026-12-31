@@ -65,6 +65,15 @@
                     (onClick)="openPasteDialog('corrected')"
                     pTooltip="Paste Markdown or LLM code block into Corrected"
                   />
+                  <button
+                    type="button"
+                    class="raw-header-toggle"
+                    [class.is-active]="correctedSurface.rawMode()"
+                    (click)="correctedSurface.toggleRawMode()"
+                    title="Toggle Raw Markdown (.md)"
+                  >
+                    {{ correctedSurface.rawMode() ? 'Live' : 'Raw' }}
+                  </button>
                   <p-button
                     icon="pi pi-copy"
                     size="small"
@@ -102,6 +111,15 @@
                 <div class="panel-meta">
                   <p-tag [value]="page.sourceOrigin" severity="secondary" />
                   <span class="word-badge">{{ sourceWordCount() }}w</span>
+                  <button
+                    type="button"
+                    class="raw-header-toggle"
+                    [class.is-active]="sourceSurface.rawMode()"
+                    (click)="sourceSurface.toggleRawMode()"
+                    title="Toggle Raw Markdown (.md)"
+                  >
+                    {{ sourceSurface.rawMode() ? 'Live' : 'Raw' }}
+                  </button>
                   <p-button
                     icon="pi pi-copy"
                     size="small"
@@ -356,6 +374,15 @@
               pTooltip="Download Final Page as .md"
               ariaLabel="Download Final Page as .md"
             />
+            <button
+              type="button"
+              class="raw-header-toggle"
+              [class.is-active]="finalSurface.rawMode()"
+              (click)="finalSurface.toggleRawMode()"
+              title="Toggle Raw Markdown (.md)"
+            >
+              {{ finalSurface.rawMode() ? 'Live' : 'Raw' }}
+            </button>
             <p-button
               icon="pi pi-copy"
               size="small"
@@ -392,6 +419,7 @@
         </div>
 
         <app-markdown-surface
+          #finalSurface
           [htmlContent]="state.finalOutputHtml()"
           highlightKind="final"
           surfaceLabel="Final Page"
