@@ -138,6 +138,8 @@
             <h2 id="diff-panel-title" class="panel-title">Diff Review</h2>
           </div>
           <div class="panel-meta">
+            <span class="diff-stat-mini stat-del">-{{ state.diffStats().removedWords }}</span>
+            <span class="diff-stat-mini stat-add">+{{ state.diffStats().addedWords }}</span>
             <div class="hunk-stepper" aria-label="Step through diffs">
               <button
                 type="button"
@@ -160,7 +162,26 @@
                 <i class="pi pi-arrow-down"></i>
               </button>
             </div>
-            <span class="word-badge">{{ page.hunks.length }} diffs</span>
+            <p-button
+              icon="pi pi-check-circle"
+              label="All"
+              severity="success"
+              [text]="true"
+              size="small"
+              [disabled]="page.hunks.length === 0 || isReadOnlyByLock()"
+              (onClick)="onAcceptAll()"
+              pTooltip="Accept All Diffs"
+            />
+            <p-button
+              icon="pi pi-times-circle"
+              severity="danger"
+              [text]="true"
+              size="small"
+              [disabled]="page.hunks.length === 0 || isReadOnlyByLock()"
+              (onClick)="onRejectAll()"
+              pTooltip="Reject All Diffs"
+              ariaLabel="Reject All Diffs"
+            />
           </div>
         </div>
 

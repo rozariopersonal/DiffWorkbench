@@ -2,9 +2,9 @@ import { Component, EventEmitter, Output, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
-import { TagModule } from 'primeng/tag';
+import { MenuModule } from 'primeng/menu';
 import { TooltipModule } from 'primeng/tooltip';
-import { MessageService } from 'primeng/api';
+import { MenuItem, MessageService } from 'primeng/api';
 import { PAGE_STATUS_OPTIONS, PageStatus, getPageStatusMeta } from '../../models/editor.models';
 import { AppStateService } from '../../services/app-state.service';
 import { DocxCodecService } from '../../services/docx-codec.service';
@@ -13,7 +13,7 @@ import { FirebaseCollabService } from '../../services/firebase-collab.service';
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [FormsModule, ButtonModule, SelectModule, TagModule, TooltipModule],
+  imports: [FormsModule, ButtonModule, SelectModule, MenuModule, TooltipModule],
   templateUrl: './topbar.component.html',
   styleUrl: './topbar.component.scss',
 })
@@ -24,6 +24,18 @@ export class TopbarComponent {
   private readonly messageService = inject(MessageService);
 
   readonly statusOptions = PAGE_STATUS_OPTIONS;
+  readonly exportMenuItems: MenuItem[] = [
+    {
+      label: 'Export Project (.docx)',
+      icon: 'pi pi-file-word',
+      command: () => void this.onExportDocx(),
+    },
+    {
+      label: 'Export Project (.md)',
+      icon: 'pi pi-file-export',
+      command: () => this.onExportMarkdown(),
+    },
+  ];
 
   @Output() importDocxClick = new EventEmitter<void>();
 
@@ -61,26 +73,6 @@ export class TopbarComponent {
       summary: 'Exported .md',
       detail: `Downloaded "${exported.fileName}".`,
       life: 2400,
-    });
-  }
-
-  onAcceptAll(): void {
-    this.state.setAllHunksStatus('accepted');
-    this.messageService.add({
-      severity: 'success',
-      summary: 'Accepted All',
-      detail: 'All changes applied to Final Page.',
-      life: 2200,
-    });
-  }
-
-  onRejectAll(): void {
-    this.state.setAllHunksStatus('rejected');
-    this.messageService.add({
-      severity: 'info',
-      summary: 'Rejected All',
-      detail: 'All changes reverted to original text.',
-      life: 2200,
     });
   }
 

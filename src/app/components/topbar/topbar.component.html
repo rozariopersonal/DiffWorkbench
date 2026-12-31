@@ -93,64 +93,35 @@
       aria-label="Open Command Palette"
     >
       <i class="pi pi-search"></i>
-      <span class="cmd-placeholder">Jump or Command</span>
+      <span class="cmd-placeholder">Jump or Command…</span>
       <kbd class="cmd-kbd">Ctrl+K</kbd>
     </button>
-
-    @if (state.activePage()) {
-      <div class="stat-pills">
-        <span class="stat-pill stat-del">-{{ state.diffStats().removedWords }}</span>
-        <span class="stat-pill stat-add">+{{ state.diffStats().addedWords }}</span>
-        <span class="stat-pill stat-pending">{{ state.diffStats().pending }} pending</span>
-      </div>
-    }
   </div>
 
   <div class="topbar-right">
-    @if (state.activePage()) {
-      <p-button
-        label="Accept All"
-        icon="pi pi-check-circle"
-        severity="success"
-        [outlined]="true"
-        size="small"
-        (onClick)="onAcceptAll()"
-      />
-      <p-button
-        label="Reject All"
-        icon="pi pi-times-circle"
-        severity="danger"
-        [outlined]="true"
-        size="small"
-        (onClick)="onRejectAll()"
-      />
-    }
     <p-button
-      label="Import"
       icon="pi pi-upload"
+      label="Import"
       severity="secondary"
-      [outlined]="true"
+      [text]="true"
       size="small"
       (onClick)="importDocxClick.emit()"
       pTooltip="Import Markdown (.md) or Word (.docx)"
+      tooltipPosition="bottom"
     />
     @if (state.activePage()) {
+      <p-menu #exportMenu [model]="exportMenuItems" [popup]="true" appendTo="body" />
       <p-button
-        icon="pi pi-file-export"
-        severity="secondary"
-        [outlined]="true"
-        size="small"
-        (onClick)="onExportMarkdown()"
-        pTooltip="Export Project as Markdown (.md)"
-        ariaLabel="Export Project as Markdown"
-      />
-      <p-button
-        label="Export .docx"
+        label="Export"
         icon="pi pi-download"
+        iconPos="left"
         size="small"
-        (onClick)="onExportDocx()"
+        (onClick)="exportMenu.toggle($event)"
+        pTooltip="Export project as .docx or .md"
+        tooltipPosition="bottom"
       />
     }
+    <span class="v-divider"></span>
     @if (collab.activeWorkspaceCollaborators().length > 0) {
       <button
         type="button"

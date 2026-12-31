@@ -270,6 +270,28 @@ export class WorkbenchComponent {
     void this.collab.forceUnlockPage(ws.id, proj.id, page.id);
   }
 
+  onRejectAll(): void {
+    if (this.isReadOnlyByLock()) return;
+    const autoCompleted = this.state.setAllHunksStatus('rejected');
+    this.messageService.add({
+      severity: 'info',
+      summary: autoCompleted ? 'Rejected All · Page Complete' : 'Rejected All',
+      detail: 'All changes reverted to original text.',
+      life: 2200,
+    });
+  }
+
+  onAcceptAll(): void {
+    if (this.isReadOnlyByLock()) return;
+    const autoCompleted = this.state.setAllHunksStatus('accepted');
+    this.messageService.add({
+      severity: 'success',
+      summary: autoCompleted ? 'Accepted All · Page Complete' : 'Accepted All',
+      detail: 'All changes applied to Final Page.',
+      life: 2200,
+    });
+  }
+
   onAcceptHunk(hunkId: string, event: Event): void {
     event.stopPropagation();
     if (this.isReadOnlyByLock()) return;
