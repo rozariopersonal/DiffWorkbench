@@ -100,24 +100,49 @@
 
 .ide-statusbar {
   height: 24px;
-  padding: 0 10px;
+  padding: 0 8px;
   background: var(--statusbar-bg);
   color: var(--statusbar-text);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   font-size: 11px;
   flex-shrink: 0;
   border-top: 1px solid var(--border-subtle);
+  overflow: hidden;
 }
 
 .sb-left,
 .sb-right {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
+  overflow: hidden;
+}
+
+.sb-left {
+  flex: 1 1 auto;
+}
+
+.sb-right {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 1240px) {
+  .ide-statusbar .sb-brand-tag {
+    display: none;
+  }
+}
+
+@media (max-width: 1080px) {
+  .ide-statusbar .sb-right .sb-mono:not(:last-child) {
+    display: none;
+  }
+  .ide-statusbar .sb-left .sb-item:last-child {
+    display: none;
+  }
 }
 
 .sb-item {

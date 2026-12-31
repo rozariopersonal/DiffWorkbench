@@ -45,7 +45,7 @@
 }
 
 .final-panel-header {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
 }
 
 .final-sub-toolbar {
@@ -161,6 +161,8 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+  container-type: inline-size;
+  container-name: panel;
 }
 
 .panel-middle {
@@ -168,11 +170,11 @@
 }
 
 .panel-header {
-  min-height: 34px;
-  padding: 0 8px 0 0;
+  min-height: 33px;
+  padding: 4px 8px 0 6px;
   display: flex;
   flex-wrap: wrap;
-  align-items: stretch;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 4px 8px;
   background: var(--chrome-bg);
@@ -180,20 +182,32 @@
   flex-shrink: 0;
 }
 
+/* Authentic Blender 4.x rounded workspace tabs (seamless into panel body, no VS Code top stripe) */
 .ide-tab {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 5px 11px;
-  background: var(--chrome-bg);
-  border-right: 1px solid var(--border-subtle);
-  border-top: 2px solid transparent;
+  padding: 5px 11px 6px;
+  border-radius: 5px 5px 0 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-bottom: none;
+  color: var(--text-muted);
   min-width: 0;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.ide-tab:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
 }
 
 .ide-tab.is-active {
-  background: var(--tab-active-bg);
-  border-top-color: var(--accent-primary);
+  background: var(--surface-muted);
+  border-color: var(--border-strong);
+  border-bottom: 1px solid var(--surface-muted);
+  margin-bottom: -1px;
+  color: var(--text-primary);
 }
 
 .tab-ext,
@@ -291,10 +305,49 @@
 
 .panel-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 5px;
-  padding: 4px 0;
-  flex-shrink: 0;
+  padding: 3px 0;
+  min-width: 0;
+}
+
+.final-sub-toolbar {
+  flex-wrap: wrap;
+}
+
+.diff-tab-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+@container panel (max-width: 340px) {
+  .word-badge,
+  .tab-ext {
+    display: none;
+  }
+
+  .panel-header {
+    padding: 4px 6px 0 4px;
+    gap: 4px;
+  }
+
+  .panel-meta {
+    gap: 3px;
+  }
+
+  .diff-stat-mini {
+    padding: 1px 4px;
+    font-size: 10px;
+  }
+
+  :host ::ng-deep .panel-meta .p-button-label {
+    display: none;
+  }
 }
 
 .word-badge {
