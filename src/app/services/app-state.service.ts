@@ -28,6 +28,10 @@ export class AppStateService {
   readonly showFinalTrackChanges = signal<boolean>(true);
   readonly commandPaletteOpen = signal<boolean>(false);
   readonly driveDialogOpen = signal<boolean>(false);
+  readonly autoCompleteOnResolve = signal<boolean>(true);
+  readonly deletedWorkspaceIds = signal<Record<string, number>>({});
+  readonly deletedProjectIds = signal<Record<string, number>>({});
+  readonly deletedPageIds = signal<Record<string, number>>({});
   readonly lastLocalMutationAt = signal<number>(0);
   readonly hydrated = signal<boolean>(false);
   readonly appVersion = '2.1.0';
@@ -50,6 +54,9 @@ export class AppStateService {
         activePageId: this.activePageId(),
         darkMode: this.darkMode(),
         showFinalTrackChanges: this.showFinalTrackChanges(),
+        deletedWorkspaceIds: this.deletedWorkspaceIds(),
+        deletedProjectIds: this.deletedProjectIds(),
+        deletedPageIds: this.deletedPageIds(),
       };
       if (this.saveTimer) clearTimeout(this.saveTimer);
       this.saveTimer = setTimeout(() => {
@@ -280,28 +287,55 @@ export class AppStateService {
     }));
   }
 
-  setHunkStatus(hunkId: string, status: DiffStatus): void {
+  setHunkStatus(hunkId: string, status: DiffStatus): boolean {
     const targetPageId = this.activePage()?.id;
-    if (!targetPageId) return;
+    if (!targetPageId) return false;
 
-    this.updatePageById(targetPageId, (pg) => ({
-      ...pg,
-      manualFinalHtml: undefined,
-      status: pg.status === 'pending' ? 'in_progress' : pg.status,
-      hunks: pg.hunks.map((h) => (h.id === hunkId ? { ...h, status } : h)),
-    }));
+    let autoCompleted = false;
+    this.updatePageById(targetPageId, (pg) => {
+      const nextHunks = pg.hunks.map((h) => (h.id === hunkId ? { ...h, status } : h));
+      const allResolved =
+        nextHunks.length > 0 && nextHunks.every((h) => h.status !== 'pending');
+      let nextStatus: PageStatus = pg.status === 'pending' ? 'in_progress' : pg.status;
+      if (this.autoCompleteOnResolve() && allResolved && status !== 'pending' && pg.status !== 'complete') {
+        nextStatus = 'complete';
+        autoCompleted = true;
+      }
+      return {
+        ...pg,
+        manualFinalHtml: undefined,
+        status: nextStatus,
+        hunks: nextHunks,
+      };
+    });
+    return autoCompleted;
   }
 
-  setAllHunksStatus(status: DiffStatus): void {
+  setAllHunksStatus(status: DiffStatus): boolean {
     const targetPageId = this.activePage()?.id;
-    if (!targetPageId) return;
+    if (!targetPageId) return false;
 
-    this.updatePageById(targetPageId, (pg) => ({
-      ...pg,
-      manualFinalHtml: undefined,
-      status: pg.status === 'pending' && pg.hunks.length > 0 ? 'in_progress' : pg.status,
-      hunks: pg.hunks.map((h) => ({ ...h, status })),
-    }));
+    let autoCompleted = false;
+    this.updatePageById(targetPageId, (pg) => {
+      let nextStatus: PageStatus =
+        pg.status === 'pending' && pg.hunks.length > 0 ? 'in_progress' : pg.status;
+      if (
+        this.autoCompleteOnResolve() &&
+        pg.hunks.length > 0 &&
+        status !== 'pending' &&
+        pg.status !== 'complete'
+      ) {
+        nextStatus = 'complete';
+        autoCompleted = true;
+      }
+      return {
+        ...pg,
+        manualFinalHtml: undefined,
+        status: nextStatus,
+        hunks: pg.hunks.map((h) => ({ ...h, status })),
+      };
+    });
+    return autoCompleted;
   }
 
   setPageStatus(pageId: string, status: PageStatus): void {
@@ -333,12 +367,24 @@ export class AppStateService {
       activePageId: this.activePageId(),
       darkMode: this.darkMode(),
       showFinalTrackChanges: this.showFinalTrackChanges(),
+      deletedWorkspaceIds: this.deletedWorkspaceIds(),
+      deletedProjectIds: this.deletedProjectIds(),
+      deletedPageIds: this.deletedPageIds(),
     };
   }
 
   applySyncedState(synced: PersistedAppState): void {
     const normalizedWorkspaces = this.normalizeWorkspaces(synced.workspaces ?? []);
     this.workspaces.set(normalizedWorkspaces);
+    if (synced.deletedWorkspaceIds) {
+      this.deletedWorkspaceIds.set({ ...synced.deletedWorkspaceIds });
+    }
+    if (synced.deletedProjectIds) {
+      this.deletedProjectIds.set({ ...synced.deletedProjectIds });
+    }
+    if (synced.deletedPageIds) {
+      this.deletedPageIds.set({ ...synced.deletedPageIds });
+    }
 
     const currWsId = this.activeWorkspaceId();
     const hasCurrWs = normalizedWorkspaces.some((w) => w.id === currWsId);
@@ -467,6 +513,8 @@ export class AppStateService {
   }
 
   deleteWorkspace(workspaceId: string): void {
+    const now = Date.now();
+    this.deletedWorkspaceIds.update((map) => ({ ...map, [workspaceId]: now }));
     this.workspaces.update((list) => list.filter((ws) => ws.id !== workspaceId));
     if (this.activeWorkspaceId() === workspaceId) {
       const firstWs = this.workspaces()[0];
@@ -476,7 +524,7 @@ export class AppStateService {
       this.activeProjectId.set(firstProj?.id ?? '');
       this.activePageId.set(firstPage?.id ?? '');
     }
-    this.lastLocalMutationAt.set(Date.now());
+    this.lastLocalMutationAt.set(now);
   }
 
   renameProject(workspaceId: string, projectId: string, newName: string): void {
@@ -502,6 +550,8 @@ export class AppStateService {
   }
 
   deletePage(workspaceId: string, projectId: string, pageId: string): void {
+    const now = Date.now();
+    this.deletedPageIds.update((map) => ({ ...map, [pageId]: now }));
     this.workspaces.update((list) =>
       list.map((ws) =>
         ws.id !== workspaceId
@@ -527,7 +577,7 @@ export class AppStateService {
       const proj = ws?.projects.find((p) => p.id === projectId);
       this.activePageId.set(proj?.pages[0]?.id ?? '');
     }
-    this.lastLocalMutationAt.set(Date.now());
+    this.lastLocalMutationAt.set(now);
   }
 
   async importDocument(options: {
@@ -644,6 +694,68 @@ export class AppStateService {
     };
   }
 
+  exportLocalBackupJson(): { fileName: string; content: string } {
+    const now = new Date();
+    const stamp = now.toISOString().slice(0, 10);
+    const envelope = {
+      schemaVersion: 1,
+      exportedAt: now.getTime(),
+      deviceName: this.persistence.isElectron ? 'Desktop' : 'Web',
+      appVersion: this.appVersion,
+      state: this.getPersistedSnapshot(),
+    };
+    return {
+      fileName: `diffworkbench-backup-${stamp}.json`,
+      content: JSON.stringify(envelope, null, 2),
+    };
+  }
+
+  importLocalBackupJson(rawJson: string): { ok: boolean; workspaces?: number; pages?: number; error?: string } {
+    try {
+      const parsed = JSON.parse(rawJson) as {
+        state?: PersistedAppState;
+        workspaces?: EditorWorkspace[];
+      };
+      const candidateState: PersistedAppState | null = parsed?.state?.workspaces
+        ? parsed.state
+        : Array.isArray(parsed?.workspaces)
+          ? {
+              workspaces: parsed.workspaces,
+              activeWorkspaceId: '',
+              activeProjectId: '',
+              activePageId: '',
+              darkMode: this.darkMode(),
+              showFinalTrackChanges: this.showFinalTrackChanges(),
+            }
+          : null;
+
+      if (!candidateState || !Array.isArray(candidateState.workspaces)) {
+        return { ok: false, error: 'Invalid backup file format (missing workspaces).' };
+      }
+
+      this.applySyncedState({
+        ...candidateState,
+        darkMode: this.darkMode(),
+      });
+      this.lastLocalMutationAt.set(Date.now());
+
+      const pages = candidateState.workspaces.reduce(
+        (sum, ws) => sum + ws.projects.reduce((pSum, p) => pSum + p.pages.length, 0),
+        0
+      );
+      return {
+        ok: true,
+        workspaces: candidateState.workspaces.length,
+        pages,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed to parse backup JSON.',
+      };
+    }
+  }
+
   private async hydrateFromPersistence(): Promise<void> {
     try {
       const saved = await this.persistence.loadState();
@@ -664,6 +776,9 @@ export class AppStateService {
         this.showFinalTrackChanges.set(
           saved.showFinalTrackChanges !== undefined ? Boolean(saved.showFinalTrackChanges) : true
         );
+        if (saved.deletedWorkspaceIds) this.deletedWorkspaceIds.set({ ...saved.deletedWorkspaceIds });
+        if (saved.deletedProjectIds) this.deletedProjectIds.set({ ...saved.deletedProjectIds });
+        if (saved.deletedPageIds) this.deletedPageIds.set({ ...saved.deletedPageIds });
       }
     } finally {
       this.hydrated.set(true);

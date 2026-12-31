@@ -41,10 +41,25 @@ export class MarkdownCodecService {
 
   unwrapMarkdownFence(rawText: string): string {
     const trimmed = (rawText ?? '').trim();
-    const match = trimmed.match(/^(`{3,})(?:markdown|md)?[ \t]*\r?\n([\s\S]*?)\r?\n\1$/i);
-    if (match) {
-      return match[2].trim();
+    if (!trimmed) return '';
+
+    const exactMatch = trimmed.match(/^(`{3,})(?:markdown|md)?[ \t]*\r?\n([\s\S]*?)\r?\n\1$/i);
+    if (exactMatch) {
+      return exactMatch[2].trim();
     }
+
+    // If the user pastes an entire LLM reply (intro + fenced Markdown block + corrections table),
+    // automatically extract the fenced Markdown block.
+    const labeledBlock = trimmed.match(/(`{3,})(?:markdown|md)[ \t]*\r?\n([\s\S]*?)\r?\n\1/i);
+    if (labeledBlock) {
+      return labeledBlock[2].trim();
+    }
+
+    const firstGenericBlock = trimmed.match(/(`{3,})[ \t]*\r?\n([\s\S]*?)\r?\n\1/);
+    if (firstGenericBlock && trimmed.includes('|')) {
+      return firstGenericBlock[2].trim();
+    }
+
     return rawText ?? '';
   }
 

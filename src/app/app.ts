@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ToastModule } from 'primeng/toast';
 import { DialogModule } from 'primeng/dialog';
@@ -17,6 +17,7 @@ import { AppStateService } from './services/app-state.service';
 import { DocxCodecService } from './services/docx-codec.service';
 import { GoogleDriveSyncService } from './services/google-drive-sync.service';
 import { MarkdownCodecService } from './services/markdown-codec.service';
+import { UpdateService } from './services/update.service';
 
 export interface PaletteEntry {
   id: string;
@@ -52,18 +53,31 @@ export interface PaletteEntry {
 export class App {
   readonly state = inject(AppStateService);
   readonly drive = inject(GoogleDriveSyncService);
+  readonly updates = inject(UpdateService);
   private readonly docxCodec = inject(DocxCodecService);
   private readonly markdownCodec = inject(MarkdownCodecService);
   private readonly messageService = inject(MessageService);
 
+  @ViewChild('backupFileInput') backupFileInput?: ElementRef<HTMLInputElement>;
+
   readonly paletteQuery = signal<string>('');
 
   constructor() {
+    void this.updates.checkOnStartupIfDue();
     effect(() => {
       if (this.state.commandPaletteOpen()) {
         this.paletteQuery.set('');
       }
     });
+  }
+
+  get updateDialogVisible(): boolean {
+    return this.updates.dialogOpen();
+  }
+
+  set updateDialogVisible(value: boolean) {
+    if (value) this.updates.openDialog();
+    else this.updates.closeDialog();
   }
 
   get paletteVisible(): boolean {
@@ -176,6 +190,32 @@ export class App {
         },
       },
       {
+        id: 'cmd-backup-export',
+        kind: 'command',
+        label: 'Export Local Backup (.json)',
+        detail: 'Download a full snapshot of all workspaces and pages',
+        icon: 'pi pi-save',
+        action: () => this.onExportLocalBackup(),
+      },
+      {
+        id: 'cmd-backup-restore',
+        kind: 'command',
+        label: 'Restore Local Backup (.json)',
+        detail: 'Load workspaces and pages from a saved JSON backup',
+        icon: 'pi pi-folder-open',
+        action: () => this.triggerBackupRestore(),
+      },
+      {
+        id: 'cmd-check-updates',
+        kind: 'command',
+        label: this.updates.updateAvailable()
+          ? `Update Available: v${this.updates.latestVersion()}`
+          : 'Check for App Updates',
+        detail: 'Check GitHub Releases for newer DiffWorkbench installers',
+        icon: 'pi pi-refresh',
+        action: () => this.updates.openDialog(),
+      },
+      {
         id: 'cmd-import',
         kind: 'command',
         label: 'Import Markdown (.md) or Word (.docx)',
@@ -259,6 +299,53 @@ export class App {
         life: 2000,
       });
     }
+  }
+
+  onExportLocalBackup(): void {
+    const backup = this.state.exportLocalBackupJson();
+    const blob = new Blob([backup.content], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = backup.fileName;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    this.messageService.add({
+      severity: 'success',
+      summary: 'Backup Saved',
+      detail: `Exported "${backup.fileName}".`,
+      life: 2200,
+    });
+  }
+
+  triggerBackupRestore(): void {
+    const el = this.backupFileInput?.nativeElement;
+    if (!el) return;
+    el.value = '';
+    el.click();
+  }
+
+  async onBackupFileSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    const res = this.state.importLocalBackupJson(text);
+    if (!res.ok) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Restore Failed',
+        detail: res.error || 'Could not read backup file.',
+        life: 3000,
+      });
+      return;
+    }
+    this.messageService.add({
+      severity: 'success',
+      summary: 'Backup Restored',
+      detail: `Loaded ${res.workspaces} workspace(s) and ${res.pages} page(s).`,
+      life: 2500,
+    });
   }
 
   importDialogVisible = false;

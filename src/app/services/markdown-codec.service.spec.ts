@@ -58,4 +58,22 @@ describe('MarkdownCodecService', () => {
     expect(codec.unwrapMarkdownFence(wrapped)).toBe('# Cleaned Title\n\nProofread body.');
     expect(codec.unwrapMarkdownFence('# Plain heading')).toBe('# Plain heading');
   });
+
+  it('extracts the fenced markdown block from a full LLM reply with a corrections table', () => {
+    const fullReply = [
+      'Here is your proofread Markdown page:',
+      '',
+      '```markdown',
+      '# Corrected Heading',
+      '',
+      'Fixed sentence here.',
+      '```',
+      '',
+      '| # | Original | Corrected | Error Type | Reason |',
+      '|---|----------|-----------|------------|--------|',
+      '| 1 | Fixd | Fixed | Spelling | Typo |',
+    ].join('\n');
+
+    expect(codec.unwrapMarkdownFence(fullReply)).toBe('# Corrected Heading\n\nFixed sentence here.');
+  });
 });

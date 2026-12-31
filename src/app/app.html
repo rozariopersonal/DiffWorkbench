@@ -70,17 +70,55 @@
       }
       <button
         type="button"
+        class="sb-item sb-btn"
+        (click)="onExportLocalBackup()"
+        title="One-Click Local Backup (.json)"
+      >
+        <i class="pi pi-save"></i>
+        Backup
+      </button>
+      <button
+        type="button"
         class="sb-item sb-btn sb-mono"
         (click)="state.openCommandPalette()"
         title="Open Quick Jump & Command Palette (Ctrl+K)"
       >
         Ctrl+K Palette
       </button>
-      <span class="sb-item sb-mono">Alt+↑/↓ Hunk</span>
-      <span class="sb-item sb-mono">DiffWorkbench v{{ state.appVersion }}</span>
+      <span class="sb-item sb-mono" title="Accept hunk & jump to next pending (Ctrl+Enter / Alt+A); Reject (Alt+R)">
+        Alt+↑/↓ · Ctrl+↵
+      </span>
+      @if (updates.updateAvailable()) {
+        <button
+          type="button"
+          class="sb-item sb-btn sb-update-pill sb-mono"
+          (click)="updates.openDialog()"
+          title="A newer DiffWorkbench release is available"
+        >
+          <i class="pi pi-download"></i>
+          Update v{{ updates.latestVersion() }}
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="sb-item sb-btn sb-mono"
+          (click)="updates.openDialog()"
+          title="Check for DiffWorkbench updates"
+        >
+          DiffWorkbench v{{ state.appVersion }}
+        </button>
+      }
     </div>
   </footer>
 </div>
+
+<input
+  #backupFileInput
+  type="file"
+  accept=".json,application/json"
+  style="display: none"
+  (change)="onBackupFileSelected($event)"
+/>
 
 <p-dialog
   header="Quick Jump &amp; Command Palette"
@@ -221,3 +259,68 @@
 </p-dialog>
 
 <app-drive-sync-dialog />
+
+<p-dialog
+  header="Software Updates"
+  [(visible)]="updateDialogVisible"
+  [modal]="true"
+  [style]="{ width: '460px' }"
+  [dismissableMask]="true"
+>
+  <div class="update-dialog">
+    <div class="update-status-row" [class.has-update]="updates.updateAvailable()">
+      <i
+        [class]="
+          updates.checking()
+            ? 'pi pi-spin pi-spinner'
+            : updates.updateAvailable()
+              ? 'pi pi-download'
+              : 'pi pi-check-circle'
+        "
+      ></i>
+      <div class="update-status-text">
+        <div class="update-title">
+          @if (updates.checking()) {
+            Checking GitHub Releases…
+          } @else if (updates.updateAvailable()) {
+            DiffWorkbench v{{ updates.latestVersion() }} is available
+          } @else {
+            You're up to date (v{{ state.appVersion }})
+          }
+        </div>
+        <div class="update-sub">
+          Current version: v{{ state.appVersion }}
+          @if (updates.latestVersion()) {
+            · Latest: v{{ updates.latestVersion() }}
+          }
+        </div>
+      </div>
+    </div>
+
+    @if (updates.error()) {
+      <div class="update-error" role="alert">{{ updates.error() }}</div>
+    }
+
+    @if (updates.releaseNotes()) {
+      <div class="update-notes">{{ updates.releaseNotes() }}</div>
+    }
+
+    <div class="update-actions">
+      <p-button
+        label="Check Again"
+        icon="pi pi-refresh"
+        severity="secondary"
+        [outlined]="true"
+        [loading]="updates.checking()"
+        (onClick)="updates.checkNow(true)"
+      />
+      @if (updates.updateAvailable()) {
+        <p-button
+          [label]="updates.downloadAssetName() ? 'Download Installer' : 'Open Release Page'"
+          icon="pi pi-external-link"
+          (onClick)="updates.openDownload(false)"
+        />
+      }
+    </div>
+  </div>
+</p-dialog>

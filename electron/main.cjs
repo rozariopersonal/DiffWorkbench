@@ -332,6 +332,58 @@ function registerIpcHandlers(dbPath) {
       });
     });
   });
+
+  ipcMain.handle('app:openExternal', async (_event, targetUrl) => {
+    try {
+      const parsed = new URL(String(targetUrl || ''));
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+        return false;
+      }
+      await shell.openExternal(parsed.toString());
+      return true;
+    } catch {
+      return false;
+    }
+  });
+
+  ipcMain.handle('app:checkUpdate', async () => {
+    try {
+      const response = await fetch(
+        'https://api.github.com/repos/rozariopersonal/DiffWorkbench/releases/latest',
+        {
+          headers: {
+            Accept: 'application/vnd.github+json',
+            'User-Agent': `DiffWorkbench/${app.getVersion()}`,
+          },
+        }
+      );
+      if (!response.ok) {
+        return { ok: false, error: `GitHub API returned ${response.status}` };
+      }
+      const data = await response.json();
+      return {
+        ok: true,
+        currentVersion: app.getVersion(),
+        tagName: data.tag_name || '',
+        releaseName: data.name || data.tag_name || '',
+        htmlUrl: data.html_url || 'https://github.com/rozariopersonal/DiffWorkbench/releases',
+        publishedAt: data.published_at || '',
+        body: data.body || '',
+        assets: Array.isArray(data.assets)
+          ? data.assets.map((a) => ({
+              name: a.name || '',
+              url: a.browser_download_url || '',
+              size: a.size || 0,
+            }))
+          : [],
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Unable to check for updates.',
+      };
+    }
+  });
 }
 
 app.whenReady().then(async () => {

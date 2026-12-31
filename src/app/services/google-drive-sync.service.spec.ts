@@ -412,4 +412,100 @@ describe('GoogleDriveSyncService', () => {
     expect(appState.darkMode()).toBe(true);
     expect(service.statusText()).toBe('Synced');
   });
+
+  it('respects deletion tombstones during mergeStates so deleted pages are not resurrected', () => {
+    const localState: PersistedAppState = {
+      workspaces: [
+        {
+          id: 'ws-1',
+          name: 'Book',
+          projects: [
+            {
+              id: 'proj-1',
+              name: 'Manuscript',
+              pages: [makePage('pg-keep', 'Keep Me', 2000, 'complete')],
+            },
+          ],
+        },
+      ],
+      activeWorkspaceId: 'ws-1',
+      activeProjectId: 'proj-1',
+      activePageId: 'pg-keep',
+      darkMode: true,
+      showFinalTrackChanges: true,
+      deletedPageIds: { 'pg-deleted': 5000 },
+    };
+
+    const remoteState: PersistedAppState = {
+      workspaces: [
+        {
+          id: 'ws-1',
+          name: 'Book',
+          projects: [
+            {
+              id: 'proj-1',
+              name: 'Manuscript',
+              pages: [
+                makePage('pg-keep', 'Keep Me', 1500, 'pending'),
+                makePage('pg-deleted', 'Old Deleted Page', 3000, 'pending'),
+              ],
+            },
+          ],
+        },
+      ],
+      activeWorkspaceId: 'ws-1',
+      activeProjectId: 'proj-1',
+      activePageId: 'pg-deleted',
+      darkMode: true,
+      showFinalTrackChanges: true,
+    };
+
+    const { merged, stats } = service.mergeStates(localState, remoteState);
+    const pages = merged.workspaces[0].projects[0].pages;
+    expect(pages.map((p) => p.id)).toEqual(['pg-keep']);
+    expect(stats.addedPages).toBe(0);
+    expect(merged.deletedPageIds?.['pg-deleted']).toBe(5000);
+  });
+
+  it('exports and imports a portable local JSON backup roundtrip', () => {
+    appState.applySyncedState({
+      workspaces: [
+        {
+          id: 'ws-bkp',
+          name: 'Backup Workspace',
+          projects: [
+            {
+              id: 'proj-bkp',
+              name: 'Draft.md',
+              pages: [makePage('pg-bkp', 'Backed Up Page', 7000, 'in_progress')],
+            },
+          ],
+        },
+      ],
+      activeWorkspaceId: 'ws-bkp',
+      activeProjectId: 'proj-bkp',
+      activePageId: 'pg-bkp',
+      darkMode: true,
+      showFinalTrackChanges: true,
+    });
+
+    const exported = appState.exportLocalBackupJson();
+    expect(exported.fileName).toMatch(/^diffworkbench-backup-\d{4}-\d{2}-\d{2}\.json$/);
+
+    appState.applySyncedState({
+      workspaces: [],
+      activeWorkspaceId: '',
+      activeProjectId: '',
+      activePageId: '',
+      darkMode: true,
+      showFinalTrackChanges: true,
+    });
+    expect(appState.workspaces().length).toBe(0);
+
+    const restored = appState.importLocalBackupJson(exported.content);
+    expect(restored.ok).toBe(true);
+    expect(restored.workspaces).toBe(1);
+    expect(restored.pages).toBe(1);
+    expect(appState.workspaces()[0].name).toBe('Backup Workspace');
+  });
 });

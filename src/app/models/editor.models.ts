@@ -85,6 +85,41 @@ export interface PersistedAppState {
   activePageId: string;
   darkMode: boolean;
   showFinalTrackChanges: boolean;
+  deletedWorkspaceIds?: Record<string, number>;
+  deletedProjectIds?: Record<string, number>;
+  deletedPageIds?: Record<string, number>;
+}
+
+export interface ReleaseAssetInfo {
+  name: string;
+  url: string;
+  size: number;
+}
+
+export interface AppUpdateCheckResult {
+  ok: boolean;
+  currentVersion?: string;
+  tagName?: string;
+  releaseName?: string;
+  htmlUrl?: string;
+  publishedAt?: string;
+  body?: string;
+  assets?: ReleaseAssetInfo[];
+  error?: string;
+}
+
+export interface AppUpdateState {
+  checking: boolean;
+  updateAvailable: boolean;
+  currentVersion: string;
+  latestVersion: string;
+  releaseUrl: string;
+  downloadUrl: string;
+  downloadAssetName: string;
+  releaseNotes: string;
+  publishedAt: string;
+  lastCheckedAt: number | null;
+  error: string;
 }
 
 export interface DriveSyncMetadata {
@@ -134,6 +169,8 @@ export interface ElectronBridge {
   openDocumentFile: () => Promise<{ fileName: string; base64: string; text?: string } | null>;
   saveDocxFile: (defaultName: string, base64: string) => Promise<{ filePath: string } | null>;
   getAppInfo: () => Promise<{ version: string; dbPath: string; platform: string }>;
+  checkForUpdate?: () => Promise<AppUpdateCheckResult>;
+  openExternalUrl?: (url: string) => Promise<boolean>;
   driveLoadConfig?: () => Promise<ElectronDriveConfig>;
   driveSaveSettings?: (settings: {
     clientId: string;

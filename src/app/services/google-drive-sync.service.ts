@@ -89,7 +89,7 @@ export class GoogleDriveSyncService {
 
       if (this.autoSyncTimer) clearTimeout(this.autoSyncTimer);
       this.autoSyncTimer = setTimeout(() => {
-        void this.pushNow(true);
+        void this.syncSmart();
       }, 3000);
     });
   }
@@ -105,7 +105,11 @@ export class GoogleDriveSyncService {
         if (cfg.hasRefreshToken && cfg.clientId) {
           this.connected.set(true);
           this.statusText.set('Ready');
-          void this.refreshRemoteInfo();
+          if (this.autoSync()) {
+            void this.syncSmart();
+          } else {
+            void this.refreshRemoteInfo();
+          }
         }
       } else {
         const saved = this.readWebStorage();
@@ -118,7 +122,11 @@ export class GoogleDriveSyncService {
           this.webTokenExpiresAt = saved.expiresAt;
           this.connected.set(true);
           this.statusText.set('Ready');
-          void this.refreshRemoteInfo();
+          if (this.autoSync()) {
+            void this.syncSmart();
+          } else {
+            void this.refreshRemoteInfo();
+          }
         }
       }
     } finally {
@@ -463,28 +471,55 @@ export class GoogleDriveSyncService {
       keptLocal: 0,
     };
 
-    const mergedWorkspaces: EditorWorkspace[] = (local.workspaces ?? []).map((ws) => ({
-      ...ws,
-      projects: (ws.projects ?? []).map((proj) => ({
-        ...proj,
-        pages: (proj.pages ?? []).map((pg) => ({ ...pg })),
-      })),
-    }));
+    const mergedDeletedWs = this.mergeTombstones(
+      local.deletedWorkspaceIds,
+      remote.deletedWorkspaceIds
+    );
+    const mergedDeletedProj = this.mergeTombstones(
+      local.deletedProjectIds,
+      remote.deletedProjectIds
+    );
+    const mergedDeletedPg = this.mergeTombstones(local.deletedPageIds, remote.deletedPageIds);
+
+    const isDeleted = (map: Record<string, number>, id: string, updatedAt?: number): boolean => {
+      const deletedAt = map[id];
+      return deletedAt !== undefined && deletedAt >= (updatedAt ?? 0);
+    };
+
+    const mergedWorkspaces: EditorWorkspace[] = (local.workspaces ?? [])
+      .filter((ws) => !isDeleted(mergedDeletedWs, ws.id, ws.updatedAt))
+      .map((ws) => ({
+        ...ws,
+        projects: (ws.projects ?? [])
+          .filter((proj) => !isDeleted(mergedDeletedProj, proj.id, proj.updatedAt))
+          .map((proj) => ({
+            ...proj,
+            pages: (proj.pages ?? [])
+              .filter((pg) => !isDeleted(mergedDeletedPg, pg.id, pg.updatedAt))
+              .map((pg) => ({ ...pg })),
+          })),
+      }));
 
     const wsIndexById = new Map<string, number>();
     mergedWorkspaces.forEach((ws, idx) => wsIndexById.set(ws.id, idx));
 
     for (const remoteWs of remote.workspaces ?? []) {
+      if (isDeleted(mergedDeletedWs, remoteWs.id, remoteWs.updatedAt)) {
+        continue;
+      }
       const existingWsIdx = wsIndexById.get(remoteWs.id);
       if (existingWsIdx === undefined) {
-        mergedWorkspaces.push(remoteWs);
+        const filteredProjects = (remoteWs.projects ?? [])
+          .filter((p) => !isDeleted(mergedDeletedProj, p.id, p.updatedAt))
+          .map((p) => ({
+            ...p,
+            pages: (p.pages ?? []).filter((pg) => !isDeleted(mergedDeletedPg, pg.id, pg.updatedAt)),
+          }));
+        mergedWorkspaces.push({ ...remoteWs, projects: filteredProjects });
         wsIndexById.set(remoteWs.id, mergedWorkspaces.length - 1);
         stats.addedWorkspaces++;
-        stats.addedProjects += remoteWs.projects?.length ?? 0;
-        stats.addedPages += (remoteWs.projects ?? []).reduce(
-          (sum, p) => sum + (p.pages?.length ?? 0),
-          0
-        );
+        stats.addedProjects += filteredProjects.length;
+        stats.addedPages += filteredProjects.reduce((sum, p) => sum + p.pages.length, 0);
         continue;
       }
 
@@ -493,12 +528,18 @@ export class GoogleDriveSyncService {
       targetWs.projects.forEach((p, idx) => projIndexById.set(p.id, idx));
 
       for (const remoteProj of remoteWs.projects ?? []) {
+        if (isDeleted(mergedDeletedProj, remoteProj.id, remoteProj.updatedAt)) {
+          continue;
+        }
         const existingProjIdx = projIndexById.get(remoteProj.id);
         if (existingProjIdx === undefined) {
-          targetWs.projects.push(remoteProj);
+          const filteredPages = (remoteProj.pages ?? []).filter(
+            (pg) => !isDeleted(mergedDeletedPg, pg.id, pg.updatedAt)
+          );
+          targetWs.projects.push({ ...remoteProj, pages: filteredPages });
           projIndexById.set(remoteProj.id, targetWs.projects.length - 1);
           stats.addedProjects++;
-          stats.addedPages += remoteProj.pages?.length ?? 0;
+          stats.addedPages += filteredPages.length;
           continue;
         }
 
@@ -507,6 +548,9 @@ export class GoogleDriveSyncService {
         targetProj.pages.forEach((pg, idx) => pageIndexById.set(pg.id, idx));
 
         for (const remotePg of remoteProj.pages ?? []) {
+          if (isDeleted(mergedDeletedPg, remotePg.id, remotePg.updatedAt)) {
+            continue;
+          }
           const existingPgIdx = pageIndexById.get(remotePg.id);
           if (existingPgIdx === undefined) {
             targetProj.pages.push(remotePg);
@@ -537,9 +581,25 @@ export class GoogleDriveSyncService {
         activePageId: local.activePageId || remote.activePageId || '',
         darkMode: local.darkMode,
         showFinalTrackChanges: local.showFinalTrackChanges,
+        deletedWorkspaceIds: mergedDeletedWs,
+        deletedProjectIds: mergedDeletedProj,
+        deletedPageIds: mergedDeletedPg,
       },
       stats,
     };
+  }
+
+  private mergeTombstones(
+    localMap?: Record<string, number>,
+    remoteMap?: Record<string, number>
+  ): Record<string, number> {
+    const merged: Record<string, number> = { ...(localMap ?? {}) };
+    for (const [id, ts] of Object.entries(remoteMap ?? {})) {
+      if (typeof ts === 'number' && ts > (merged[id] ?? 0)) {
+        merged[id] = ts;
+      }
+    }
+    return merged;
   }
 
   private buildEnvelope(state: PersistedAppState): DriveSyncEnvelope {
@@ -576,6 +636,31 @@ export class GoogleDriveSyncService {
     if (this.webAccessToken && this.webTokenExpiresAt - Date.now() > 30_000) {
       return this.webAccessToken;
     }
+
+    // Attempt silent Web GIS token renewal before disconnecting mid-session
+    if (this.clientId() && (this.connected() || this.webAccessToken)) {
+      try {
+        const refreshed = await this.signInWebWithGis(this.clientId(), '');
+        if (refreshed.access_token) {
+          this.webAccessToken = refreshed.access_token;
+          this.webTokenExpiresAt = Date.now() + Number(refreshed.expires_in || 3600) * 1000;
+          const prev = this.readWebStorage();
+          this.writeWebStorage({
+            ...prev,
+            clientId: this.clientId(),
+            autoSync: this.autoSync(),
+            accessToken: this.webAccessToken,
+            expiresAt: this.webTokenExpiresAt,
+            email: this.email(),
+          });
+          this.connected.set(true);
+          return this.webAccessToken;
+        }
+      } catch {
+        // Fall through to disconnected message
+      }
+    }
+
     if (reportError) {
       this.connected.set(false);
       this.lastError.set('Google session expired. Click Sign in with Google to reconnect.');
@@ -711,7 +796,10 @@ export class GoogleDriveSyncService {
     };
   }
 
-  private async signInWebWithGis(clientId: string): Promise<GoogleTokenResponse> {
+  private async signInWebWithGis(
+    clientId: string,
+    prompt: string = 'consent'
+  ): Promise<GoogleTokenResponse> {
     await this.loadGsiScript();
     const googleObj = (window as unknown as { google?: GoogleGsiGlobal }).google;
     const oauth2 = googleObj?.accounts?.oauth2;
@@ -727,7 +815,7 @@ export class GoogleDriveSyncService {
         error_callback: (err) =>
           resolve({ error: err.type || 'popup_error', error_description: err.message }),
       });
-      client.requestAccessToken({ prompt: 'consent' });
+      client.requestAccessToken({ prompt });
     });
   }
 

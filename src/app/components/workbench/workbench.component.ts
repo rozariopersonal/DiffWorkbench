@@ -167,12 +167,63 @@ export class WorkbenchComponent {
     } else if (event.altKey && event.key === 'ArrowUp') {
       event.preventDefault();
       this.stepHunk(-1);
+    } else if (
+      ((event.ctrlKey || event.metaKey) && event.key === 'Enter') ||
+      (event.altKey && event.key.toLowerCase() === 'a')
+    ) {
+      event.preventDefault();
+      this.resolveSelectedAndAdvance('accepted');
+    } else if (event.altKey && event.key.toLowerCase() === 'r') {
+      event.preventDefault();
+      this.resolveSelectedAndAdvance('rejected');
     } else if (event.altKey && event.key === 'PageDown') {
       event.preventDefault();
       this.state.goToAdjacentPage(1);
     } else if (event.altKey && event.key === 'PageUp') {
       event.preventDefault();
       this.state.goToAdjacentPage(-1);
+    }
+  }
+
+  resolveSelectedAndAdvance(status: 'accepted' | 'rejected'): void {
+    const hunks = this.state.activePage()?.hunks ?? [];
+    if (hunks.length === 0) return;
+
+    const currentId = this.selectedHunkId();
+    const target =
+      (currentId ? hunks.find((h) => h.id === currentId) : null) ??
+      hunks.find((h) => h.status === 'pending') ??
+      hunks[0];
+    if (!target) return;
+
+    const targetIdx = hunks.findIndex((h) => h.id === target.id);
+    const autoCompleted = this.state.setHunkStatus(target.id, status);
+    if (autoCompleted) {
+      this.selectedHunkId.set(null);
+      this.messageService.add({
+        severity: 'success',
+        summary: 'Page Marked Complete',
+        detail: 'All diffs on this page are resolved.',
+        life: 2000,
+      });
+      return;
+    }
+
+    const updatedHunks = this.state.activePage()?.hunks ?? [];
+    const ordered = [
+      ...updatedHunks.slice(targetIdx + 1),
+      ...updatedHunks.slice(0, Math.max(0, targetIdx + 1)),
+    ];
+    const nextPending = ordered.find((h) => h.status === 'pending' && h.id !== target.id);
+    if (nextPending) {
+      this.suppressScrollSyncUntil = Date.now() + 450;
+      this.selectedHunkId.set(nextPending.id);
+      requestAnimationFrame(() => {
+        document.querySelector(`.diff-card[data-hunk-id="${nextPending.id}"]`)?.scrollIntoView({
+          block: 'nearest',
+          behavior: 'smooth',
+        });
+      });
     }
   }
 
@@ -204,12 +255,28 @@ export class WorkbenchComponent {
 
   onAcceptHunk(hunkId: string, event: Event): void {
     event.stopPropagation();
-    this.state.setHunkStatus(hunkId, 'accepted');
+    const autoCompleted = this.state.setHunkStatus(hunkId, 'accepted');
+    if (autoCompleted) {
+      this.messageService.add({
+        severity: 'success',
+        summary: 'Page Marked Complete',
+        detail: 'All diffs on this page are resolved.',
+        life: 2000,
+      });
+    }
   }
 
   onRejectHunk(hunkId: string, event: Event): void {
     event.stopPropagation();
-    this.state.setHunkStatus(hunkId, 'rejected');
+    const autoCompleted = this.state.setHunkStatus(hunkId, 'rejected');
+    if (autoCompleted) {
+      this.messageService.add({
+        severity: 'success',
+        summary: 'Page Marked Complete',
+        detail: 'All diffs on this page are resolved.',
+        life: 2000,
+      });
+    }
   }
 
   onResetHunk(hunkId: string, event: Event): void {
