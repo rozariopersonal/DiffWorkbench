@@ -51,36 +51,6 @@
           <i class="pi pi-chevron-right"></i>
         </button>
       </div>
-
-      <p-select
-        class="page-status-select"
-        [styleClass]="'status-pill-select status-pill-' + (page.status || 'pending')"
-        [options]="statusOptions"
-        optionLabel="label"
-        optionValue="value"
-        [ngModel]="page.status || 'pending'"
-        (ngModelChange)="onPageStatusChange($event)"
-        appendTo="body"
-        ariaLabel="Page Status"
-        pTooltip="Page Workflow Status"
-        tooltipPosition="bottom"
-      >
-        <ng-template #selectedItem let-opt>
-          <span
-            class="page-status-option"
-            [class]="'page-status-option page-status-' + (opt?.value || 'pending')"
-          >
-            <i [class]="opt?.icon || 'pi pi-clock'"></i>
-            <span>{{ opt?.label || 'Pending' }}</span>
-          </span>
-        </ng-template>
-        <ng-template #item let-opt>
-          <span class="page-status-option" [class]="'page-status-option page-status-' + opt.value">
-            <i [class]="opt.icon"></i>
-            <span>{{ opt.label }}</span>
-          </span>
-        </ng-template>
-      </p-select>
     }
   </div>
 

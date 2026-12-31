@@ -15,11 +15,19 @@ import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 import { DialogModule } from 'primeng/dialog';
+import { SelectModule } from 'primeng/select';
 import { MessageService } from 'primeng/api';
 import { AppStateService } from '../../services/app-state.service';
 import { FirebaseCollabService } from '../../services/firebase-collab.service';
 import { MarkdownCodecService } from '../../services/markdown-codec.service';
-import { DiffHighlightTarget, DiffHunk, DiffStatus } from '../../models/editor.models';
+import {
+  DiffHighlightTarget,
+  DiffHunk,
+  DiffStatus,
+  PAGE_STATUS_OPTIONS,
+  PageStatus,
+  getPageStatusMeta,
+} from '../../models/editor.models';
 import { MarkdownSurfaceComponent } from '../markdown-surface/markdown-surface.component';
 
 @Component({
@@ -32,6 +40,7 @@ import { MarkdownSurfaceComponent } from '../markdown-surface/markdown-surface.c
     TagModule,
     TooltipModule,
     DialogModule,
+    SelectModule,
     MarkdownSurfaceComponent,
   ],
   templateUrl: './workbench.component.html',
@@ -43,6 +52,7 @@ export class WorkbenchComponent {
   private readonly markdownCodec = inject(MarkdownCodecService);
   private readonly messageService = inject(MessageService);
 
+  readonly statusOptions = PAGE_STATUS_OPTIONS;
   readonly isReadOnlyByLock = computed(() => this.collab.lockMode() === 'readonly');
   readonly isActiveWorkspaceOwner = computed(() => {
     const ws = this.state.activeWorkspace();
@@ -268,6 +278,17 @@ export class WorkbenchComponent {
     const page = this.state.activePage();
     if (!ws || !proj || !page) return;
     void this.collab.forceUnlockPage(ws.id, proj.id, page.id);
+  }
+
+  onPageStatusChange(status: PageStatus): void {
+    this.state.setActivePageStatus(status);
+    const meta = getPageStatusMeta(status);
+    this.messageService.add({
+      severity: status === 'complete' ? 'success' : status === 'in_progress' ? 'warn' : 'info',
+      summary: 'Page Status Updated',
+      detail: `Marked as ${meta.label}`,
+      life: 1800,
+    });
   }
 
   onRejectAll(): void {

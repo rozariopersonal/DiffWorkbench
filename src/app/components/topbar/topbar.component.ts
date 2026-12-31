@@ -1,11 +1,9 @@
 import { Component, EventEmitter, Output, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
-import { SelectModule } from 'primeng/select';
 import { MenuModule } from 'primeng/menu';
 import { TooltipModule } from 'primeng/tooltip';
 import { MenuItem, MessageService } from 'primeng/api';
-import { PAGE_STATUS_OPTIONS, PageStatus, getPageStatusMeta } from '../../models/editor.models';
 import { AppStateService } from '../../services/app-state.service';
 import { DocxCodecService } from '../../services/docx-codec.service';
 import { FirebaseCollabService } from '../../services/firebase-collab.service';
@@ -13,7 +11,7 @@ import { FirebaseCollabService } from '../../services/firebase-collab.service';
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [FormsModule, ButtonModule, SelectModule, MenuModule, TooltipModule],
+  imports: [FormsModule, ButtonModule, MenuModule, TooltipModule],
   templateUrl: './topbar.component.html',
   styleUrl: './topbar.component.scss',
 })
@@ -23,7 +21,6 @@ export class TopbarComponent {
   private readonly docxCodec = inject(DocxCodecService);
   private readonly messageService = inject(MessageService);
 
-  readonly statusOptions = PAGE_STATUS_OPTIONS;
   readonly exportMenuItems: MenuItem[] = [
     {
       label: 'Export Project (.docx)',
@@ -45,17 +42,6 @@ export class TopbarComponent {
 
   onNextPage(): void {
     this.state.goToAdjacentPage(1);
-  }
-
-  onPageStatusChange(status: PageStatus): void {
-    this.state.setActivePageStatus(status);
-    const meta = getPageStatusMeta(status);
-    this.messageService.add({
-      severity: status === 'complete' ? 'success' : status === 'in_progress' ? 'warn' : 'info',
-      summary: 'Page Status Updated',
-      detail: `Marked as ${meta.label}`,
-      life: 1800,
-    });
   }
 
   onExportMarkdown(): void {

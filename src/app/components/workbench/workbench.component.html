@@ -133,9 +133,40 @@
     <ng-template pTemplate="panel">
       <section class="panel panel-middle" aria-labelledby="diff-panel-title">
         <div class="panel-header ide-tab-header">
-          <div class="ide-tab is-active">
-            <span class="panel-step step-diff">2</span>
-            <h2 id="diff-panel-title" class="panel-title">Diff Review</h2>
+          <div class="diff-tab-group">
+            <div class="ide-tab is-active">
+              <span class="panel-step step-diff">2</span>
+              <h2 id="diff-panel-title" class="panel-title">Diff Review</h2>
+            </div>
+            <p-select
+              class="page-status-select"
+              [styleClass]="'status-pill-select status-pill-' + (page.status || 'pending')"
+              [options]="statusOptions"
+              optionLabel="label"
+              optionValue="value"
+              [ngModel]="page.status || 'pending'"
+              (ngModelChange)="onPageStatusChange($event)"
+              appendTo="body"
+              ariaLabel="Page Status"
+              pTooltip="Page Workflow Status"
+              tooltipPosition="bottom"
+            >
+              <ng-template #selectedItem let-opt>
+                <span
+                  class="page-status-option"
+                  [class]="'page-status-option page-status-' + (opt?.value || 'pending')"
+                >
+                  <i [class]="opt?.icon || 'pi pi-clock'"></i>
+                  <span>{{ opt?.label || 'Pending' }}</span>
+                </span>
+              </ng-template>
+              <ng-template #item let-opt>
+                <span class="page-status-option" [class]="'page-status-option page-status-' + opt.value">
+                  <i [class]="opt.icon"></i>
+                  <span>{{ opt.label }}</span>
+                </span>
+              </ng-template>
+            </p-select>
           </div>
           <div class="panel-meta">
             <span class="diff-stat-mini stat-del">-{{ state.diffStats().removedWords }}</span>
