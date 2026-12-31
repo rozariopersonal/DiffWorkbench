@@ -230,6 +230,24 @@
   color: var(--text-primary);
 }
 
+.page-lock-avatar {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8px;
+  font-weight: 700;
+  color: #ffffff;
+  box-shadow: 0 0 0 1.5px rgba(246, 178, 77, 0.8);
+}
+
+.page-lock-avatar.is-mine {
+  box-shadow: 0 0 0 1.5px #22c55e;
+}
+
 .pending-dot {
   flex-shrink: 0;
   min-width: 18px;

@@ -142,6 +142,73 @@
   font-variant-numeric: tabular-nums;
 }
 
+.collab-avatar-stack {
+  display: inline-flex;
+  align-items: center;
+  background: transparent;
+  border: none;
+  padding: 0 2px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.collab-avatar {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #ffffff;
+  border: 2px solid var(--topbar-bg, #282828);
+  margin-left: -6px;
+  transition: transform 0.14s ease, opacity 0.14s ease, filter 0.14s ease;
+}
+
+.collab-avatar:first-child {
+  margin-left: 0;
+}
+
+.collab-avatar.is-active {
+  box-shadow: 0 0 0 1.5px #22c55e;
+  z-index: 2;
+}
+
+.collab-avatar.is-inactive {
+  opacity: 0.5;
+  filter: grayscale(0.55);
+  z-index: 1;
+}
+
+.collab-avatar-stack:hover .collab-avatar {
+  transform: translateY(-1px);
+}
+
+.presence-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #64748b;
+  border: 1.5px solid var(--topbar-bg, #282828);
+}
+
+.presence-dot.is-online {
+  background: #22c55e;
+}
+
+.collab-overflow {
+  background: var(--surface-muted, #3b3b3b);
+  color: var(--text-primary);
+  font-size: 9px;
+  z-index: 0;
+}
+
 .cmd-palette-trigger {
   height: 24px;
   display: inline-flex;

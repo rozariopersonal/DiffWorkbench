@@ -151,6 +151,45 @@
         (onClick)="onExportDocx()"
       />
     }
+    @if (collab.activeWorkspaceCollaborators().length > 0) {
+      <button
+        type="button"
+        class="collab-avatar-stack"
+        (click)="collab.openDialog()"
+        aria-label="Workspace collaborators"
+      >
+        @for (member of collab.activeWorkspaceCollaborators().slice(0, 4); track member.uid) {
+          <span
+            class="collab-avatar"
+            [class.is-active]="member.active"
+            [class.is-inactive]="!member.active"
+            [style.background]="member.color"
+            [pTooltip]="
+              member.name +
+              (member.isMe ? ' (You)' : '') +
+              (member.active
+                ? member.activePageTitle
+                  ? ' · Editing: ' + member.activePageTitle
+                  : ' · Active'
+                : ' · Inactive')
+            "
+            tooltipPosition="bottom"
+          >
+            {{ member.initials }}
+            <span class="presence-dot" [class.is-online]="member.active"></span>
+          </span>
+        }
+        @if (collab.activeWorkspaceCollaborators().length > 4) {
+          <span
+            class="collab-avatar collab-overflow"
+            [pTooltip]="(collab.activeWorkspaceCollaborators().length - 4) + ' more collaborator(s)'"
+            tooltipPosition="bottom"
+          >
+            +{{ collab.activeWorkspaceCollaborators().length - 4 }}
+          </span>
+        }
+      </button>
+    }
     <p-button
       icon="pi pi-users"
       [text]="true"

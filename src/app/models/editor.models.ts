@@ -64,6 +64,57 @@ export interface TeamMember {
   joinedAt: number;
 }
 
+export interface CollaboratorPresence {
+  uid: string;
+  name: string;
+  email: string;
+  initials: string;
+  color: string;
+  role: 'owner' | 'editor';
+  active: boolean;
+  isMe: boolean;
+  activePageTitle?: string;
+}
+
+export interface PageLockAvatar {
+  userId: string;
+  name: string;
+  initials: string;
+  color: string;
+  isMe: boolean;
+  tooltip: string;
+}
+
+const AVATAR_PALETTE = [
+  '#4772b3',
+  '#2f855a',
+  '#c05621',
+  '#805ad5',
+  '#b83280',
+  '#2b6cb0',
+  '#975a16',
+  '#319795',
+];
+
+export function getInitials(nameOrEmail?: string): string {
+  const raw = (nameOrEmail || '?').trim();
+  const base = raw.includes('@') ? raw.split('@')[0] : raw;
+  const parts = base.split(/[\s._-]+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return base.slice(0, 2).toUpperCase() || '?';
+}
+
+export function getAvatarColor(seed?: string): string {
+  const text = seed || 'default';
+  let hash = 0;
+  for (let i = 0; i < text.length; i++) {
+    hash = (hash * 31 + text.charCodeAt(i)) | 0;
+  }
+  return AVATAR_PALETTE[Math.abs(hash) % AVATAR_PALETTE.length];
+}
+
 export interface SharedWorkspaceMeta {
   id: string;
   name: string;

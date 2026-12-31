@@ -33,12 +33,16 @@ import {
 } from 'firebase/firestore';
 import { firebaseConfig } from '../firebase.config';
 import {
+  CollaboratorPresence,
   EditorPage,
   EditorProject,
   EditorWorkspace,
   PageLock,
+  PageLockAvatar,
   SharedWorkspaceMeta,
   TeamMember,
+  getAvatarColor,
+  getInitials,
 } from '../models/editor.models';
 import { AppStateService } from './app-state.service';
 
@@ -86,6 +90,66 @@ export class FirebaseCollabService {
     }
     return '';
   });
+
+  readonly activeWorkspaceCollaborators = computed<CollaboratorPresence[]>(() => {
+    const ws = this.appState.activeWorkspace();
+    const user = this.currentUser();
+    if (!ws?.isShared || !ws.members) return [];
+
+    const now = Date.now();
+    const activePageByUid = new Map<string, string>();
+    for (const proj of ws.projects) {
+      for (const pg of proj.pages) {
+        if (pg.lock && pg.lock.expiresAt > now) {
+          activePageByUid.set(pg.lock.userId, pg.title);
+        }
+      }
+    }
+
+    return Object.values(ws.members)
+      .map((m) => {
+        const isMe = Boolean(user && m.uid === user.uid);
+        const activePageTitle = activePageByUid.get(m.uid);
+        const active = isMe || Boolean(activePageTitle);
+        const name = m.displayName || m.email || 'Editor';
+        return {
+          uid: m.uid,
+          name,
+          email: m.email,
+          initials: getInitials(name),
+          color: getAvatarColor(m.uid || m.email),
+          role: m.role,
+          active,
+          isMe,
+          activePageTitle,
+        };
+      })
+      .sort((a, b) => {
+        if (a.active !== b.active) return a.active ? -1 : 1;
+        if (a.isMe !== b.isMe) return a.isMe ? -1 : 1;
+        return a.name.localeCompare(b.name);
+      });
+  });
+
+  getPageLockAvatar(page?: EditorPage | null): PageLockAvatar | null {
+    const lock = page?.lock;
+    if (!lock || lock.expiresAt <= Date.now()) return null;
+    const user = this.currentUser();
+    const isMe = Boolean(
+      user && lock.userId === user.uid && lock.deviceId === this.deviceId()
+    );
+    const name = lock.userName || lock.userEmail || 'Editor';
+    return {
+      userId: lock.userId,
+      name,
+      initials: getInitials(name),
+      color: getAvatarColor(lock.userId || lock.userEmail),
+      isMe,
+      tooltip: isMe
+        ? `Locked by you (${name})`
+        : `Locked by ${name} (read-only for others)`,
+    };
+  }
 
   constructor() {
     this.initFirebase();

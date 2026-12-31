@@ -166,6 +166,16 @@
               >
                 <i class="pi pi-trash"></i>
               </button>
+              @if (node.data.lockAvatar; as lockAvatar) {
+                <span
+                  class="page-lock-avatar"
+                  [class.is-mine]="lockAvatar.isMe"
+                  [style.background]="lockAvatar.color"
+                  [title]="lockAvatar.tooltip"
+                >
+                  {{ lockAvatar.initials }}
+                </span>
+              }
               @if (node.data.pendingCount > 0) {
                 <span class="pending-dot" [title]="node.data.pendingCount + ' pending diffs'">
                   {{ node.data.pendingCount }}

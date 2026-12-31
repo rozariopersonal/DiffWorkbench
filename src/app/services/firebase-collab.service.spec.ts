@@ -5,7 +5,8 @@ import {
   HEARTBEAT_INTERVAL_MS,
   LOCK_LEASE_MS,
 } from './firebase-collab.service';
-import { EditorPage } from '../models/editor.models';
+import { AppStateService } from './app-state.service';
+import { EditorPage, getAvatarColor, getInitials } from '../models/editor.models';
 
 function makePageWithLock(lock: EditorPage['lock']): EditorPage {
   return {
@@ -52,5 +53,71 @@ describe('FirebaseCollabService', () => {
     });
     expect(service.isPageLockedByOther(expiredLock)).toBe(false);
     expect(service.isPageLockedByOther(makePageWithLock(null))).toBe(false);
+  });
+
+  it('computes avatar initials, color, and active/inactive collaborator states', () => {
+    expect(getInitials('Arul Rozario')).toBe('AR');
+    expect(getInitials('priya.k@example.com')).toBe('PK');
+    expect(getAvatarColor('uid-1')).toBe(getAvatarColor('uid-1'));
+
+    TestBed.configureTestingModule({});
+    const appState = TestBed.inject(AppStateService);
+    const service = TestBed.inject(FirebaseCollabService);
+
+    appState.workspaces.set([
+      {
+        id: 'ws-shared',
+        name: 'Team Book',
+        isShared: true,
+        members: {
+          'u-active': {
+            uid: 'u-active',
+            email: 'priya@example.com',
+            displayName: 'Priya Kumar',
+            role: 'editor',
+            joinedAt: 1000,
+          },
+          'u-idle': {
+            uid: 'u-idle',
+            email: 'sam@example.com',
+            displayName: 'Sam Lee',
+            role: 'editor',
+            joinedAt: 1000,
+          },
+        },
+        projects: [
+          {
+            id: 'p-1',
+            name: 'Book.md',
+            pages: [
+              makePageWithLock({
+                userId: 'u-active',
+                userName: 'Priya Kumar',
+                userEmail: 'priya@example.com',
+                deviceId: 'dev-priya',
+                acquiredAt: Date.now() - 10_000,
+                expiresAt: Date.now() + 90_000,
+              }),
+            ],
+          },
+        ],
+      },
+    ]);
+    appState.selectPage('ws-shared', 'p-1', 'pg-lock-1');
+
+    const collaborators = service.activeWorkspaceCollaborators();
+    expect(collaborators.length).toBe(2);
+    expect(collaborators[0].uid).toBe('u-active');
+    expect(collaborators[0].active).toBe(true);
+    expect(collaborators[0].initials).toBe('PK');
+    expect(collaborators[0].activePageTitle).toBe('Chapter 1');
+
+    expect(collaborators[1].uid).toBe('u-idle');
+    expect(collaborators[1].active).toBe(false);
+    expect(collaborators[1].initials).toBe('SL');
+
+    const lockAvatar = service.getPageLockAvatar(appState.activePage());
+    expect(lockAvatar?.initials).toBe('PK');
+    expect(lockAvatar?.isMe).toBe(false);
   });
 });

@@ -7,8 +7,9 @@ import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
-import { PageStatus, getPageStatusMeta } from '../../models/editor.models';
+import { PageLockAvatar, PageStatus, getPageStatusMeta } from '../../models/editor.models';
 import { AppStateService } from '../../services/app-state.service';
+import { FirebaseCollabService } from '../../services/firebase-collab.service';
 
 interface SidebarNodeData {
   kind: 'workspace' | 'project' | 'page';
@@ -21,6 +22,7 @@ interface SidebarNodeData {
   totalPages?: number;
   pendingCount?: number;
   origin?: string;
+  lockAvatar?: PageLockAvatar | null;
 }
 
 @Component({
@@ -40,6 +42,7 @@ interface SidebarNodeData {
 })
 export class SidebarComponent {
   readonly state = inject(AppStateService);
+  private readonly collab = inject(FirebaseCollabService);
   private readonly messageService = inject(MessageService);
 
   readonly filterQuery = signal<string>('');
@@ -96,6 +99,7 @@ export class SidebarComponent {
               pageStatus: pg.status ?? 'pending',
               pendingCount: pg.hunks.filter((h) => h.status === 'pending').length,
               origin: pg.sourceOrigin,
+              lockAvatar: this.collab.getPageLockAvatar(pg),
             },
           })),
         };
