@@ -32,6 +32,19 @@
       <button
         type="button"
         class="sb-item sb-btn"
+        (click)="collab.openDialog()"
+        title="Team Collaboration & Page Locking (Firebase)"
+      >
+        <i [class]="collab.lockMode() === 'readonly' ? 'pi pi-lock' : 'pi pi-users'"></i>
+        @if (collab.activeLockSummary()) {
+          {{ collab.activeLockSummary() }}
+        } @else {
+          {{ collab.isSignedIn() ? 'Team: ' + collab.sharedWorkspaces().length + ' shared' : 'Team' }}
+        }
+      </button>
+      <button
+        type="button"
+        class="sb-item sb-btn"
         (click)="state.openDriveDialog()"
         title="Configure or trigger Google Drive Multi-Device Sync"
       >
@@ -259,6 +272,7 @@
 </p-dialog>
 
 <app-drive-sync-dialog />
+<app-team-collab-dialog />
 
 <p-dialog
   header="Software Updates"

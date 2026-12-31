@@ -152,6 +152,16 @@
       />
     }
     <p-button
+      icon="pi pi-users"
+      [text]="true"
+      [severity]="collab.isSignedIn() ? 'primary' : 'secondary'"
+      size="small"
+      (onClick)="collab.openDialog()"
+      [pTooltip]="collab.isSignedIn() ? 'Team Collaboration (' + (collab.currentUser()?.email || 'Connected') + ')' : 'Team Collaboration & Page Locking'"
+      tooltipPosition="bottom"
+      ariaLabel="Team Collaboration"
+    />
+    <p-button
       [icon]="drive.syncing() ? 'pi pi-spin pi-spinner' : drive.connected() ? 'pi pi-cloud-upload' : 'pi pi-cloud'"
       [text]="true"
       [severity]="drive.connected() ? 'primary' : 'secondary'"

@@ -1,0 +1,207 @@
+<p-dialog
+  header="Team Collaboration (Firebase · Page Locking)"
+  [(visible)]="visible"
+  [modal]="true"
+  [style]="{ width: '580px' }"
+  [dismissableMask]="true"
+>
+  <div class="collab-dialog">
+    @if (collab.error()) {
+      <div class="collab-error" role="alert">
+        <i class="pi pi-exclamation-triangle"></i>
+        <span>{{ collab.error() }}</span>
+      </div>
+    }
+
+    @if (!collab.isSignedIn()) {
+      <div class="auth-card">
+        <div class="auth-intro">
+          <strong>Sign in to collaborate with your team</strong>
+          <span>First person opening a shared page locks it exclusively (60s heartbeat · 2-min lease).</span>
+        </div>
+
+        <p-button
+          label="Continue with Google"
+          icon="pi pi-google"
+          [loading]="collab.busy()"
+          (onClick)="onGoogleSignIn()"
+          [style]="{ width: '100%' }"
+        />
+
+        <div class="auth-divider"><span>or use email</span></div>
+
+        <div class="auth-tabs">
+          <button
+            type="button"
+            class="tab-btn"
+            [class.active]="authMode() === 'signin'"
+            (click)="authMode.set('signin')"
+          >
+            Sign In
+          </button>
+          <button
+            type="button"
+            class="tab-btn"
+            [class.active]="authMode() === 'signup'"
+            (click)="authMode.set('signup')"
+          >
+            Create Account
+          </button>
+        </div>
+
+        @if (authMode() === 'signup') {
+          <input
+            type="text"
+            pInputText
+            [(ngModel)]="displayNameInput"
+            placeholder="Your Name"
+          />
+        }
+        <input
+          type="email"
+          pInputText
+          [(ngModel)]="emailInput"
+          placeholder="Email address"
+        />
+        <input
+          type="password"
+          pInputText
+          [(ngModel)]="passwordInput"
+          placeholder="Password (min 6 characters)"
+          (keydown.enter)="onEmailAuth()"
+        />
+
+        <p-button
+          [label]="authMode() === 'signin' ? 'Sign In with Email' : 'Create Account'"
+          [outlined]="true"
+          [loading]="collab.busy()"
+          [disabled]="!emailInput.trim() || passwordInput.length < 6"
+          (onClick)="onEmailAuth()"
+        />
+      </div>
+    } @else {
+      <div class="user-banner">
+        <div class="user-info">
+          <i class="pi pi-users"></i>
+          <div>
+            <div class="user-name">{{ collab.currentUser()?.displayName || collab.currentUser()?.email }}</div>
+            <div class="user-email">
+              {{ collab.currentUser()?.email }} · Lock lease: 60s heartbeat / 2m timeout
+            </div>
+          </div>
+        </div>
+        <p-button label="Sign Out" [text]="true" size="small" severity="secondary" (onClick)="onSignOut()" />
+      </div>
+
+      <div class="collab-section">
+        <div class="section-title">Join a Shared Workspace</div>
+        <div class="inline-row">
+          <input
+            type="text"
+            pInputText
+            class="flex-1"
+            [(ngModel)]="joinCodeInput"
+            placeholder="Enter Invite Code (e.g. DW-8F4K2A)"
+            (keydown.enter)="onJoinByCode()"
+          />
+          <p-button
+            label="Join"
+            icon="pi pi-sign-in"
+            [disabled]="joinCodeInput.trim().length < 4"
+            [loading]="collab.busy()"
+            (onClick)="onJoinByCode()"
+          />
+        </div>
+      </div>
+
+      @if (collab.sharedWorkspaces().length > 0) {
+        <div class="collab-section">
+          <div class="section-title">Your Shared Workspaces</div>
+          @for (ws of collab.sharedWorkspaces(); track ws.id) {
+            <div class="ws-card">
+              <div class="ws-card-head">
+                <span class="ws-name">
+                  <i class="pi pi-cloud"></i>
+                  {{ ws.name }}
+                </span>
+                <span class="ws-role-badge">{{ isOwner(ws) ? 'Owner' : 'Editor' }}</span>
+              </div>
+
+              <div class="invite-code-row">
+                <span class="invite-label">Invite Code:</span>
+                <code class="invite-code">{{ ws.inviteCode }}</code>
+                <button type="button" class="mini-btn" (click)="copyCode(ws.inviteCode)" title="Copy invite code">
+                  <i class="pi pi-copy"></i>
+                </button>
+                @if (isOwner(ws)) {
+                  <button
+                    type="button"
+                    class="mini-btn"
+                    (click)="onRegenerateCode(ws)"
+                    title="Regenerate invite code"
+                  >
+                    <i class="pi pi-refresh"></i>
+                  </button>
+                }
+              </div>
+
+              @if (isOwner(ws)) {
+                <div class="inline-row">
+                  <input
+                    type="email"
+                    pInputText
+                    class="flex-1"
+                    [(ngModel)]="inviteEmailInput"
+                    placeholder="Invite teammate by email..."
+                    (keydown.enter)="onInviteEmail(ws.id)"
+                  />
+                  <p-button
+                    label="Invite"
+                    icon="pi pi-envelope"
+                    size="small"
+                    [outlined]="true"
+                    [disabled]="!inviteEmailInput.includes('@')"
+                    (onClick)="onInviteEmail(ws.id)"
+                  />
+                </div>
+              }
+
+              <div class="members-row">
+                @for (m of memberList(ws); track m.uid) {
+                  <span class="member-chip">
+                    <i [class]="m.role === 'owner' ? 'pi pi-shield' : 'pi pi-user'"></i>
+                    {{ m.displayName || m.email }}
+                  </span>
+                }
+                @if (!isOwner(ws)) {
+                  <button type="button" class="leave-link" (click)="onLeave(ws.id)">Leave</button>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      @if (localOnlyWorkspaces().length > 0) {
+        <div class="collab-section">
+          <div class="section-title">Share a Local Workspace</div>
+          @for (ws of localOnlyWorkspaces(); track ws.id) {
+            <div class="local-ws-row">
+              <span>
+                <i class="pi pi-folder"></i>
+                {{ ws.name }} ({{ ws.projects.length }} project(s))
+              </span>
+              <p-button
+                label="Share"
+                icon="pi pi-share-alt"
+                size="small"
+                [loading]="collab.busy()"
+                (onClick)="onShareWorkspace(ws.id)"
+              />
+            </div>
+          }
+        </div>
+      }
+    }
+  </div>
+</p-dialog>

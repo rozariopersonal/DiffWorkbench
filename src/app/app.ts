@@ -12,9 +12,11 @@ import { TopbarComponent } from './components/topbar/topbar.component';
 import { SidebarComponent } from './components/sidebar/sidebar.component';
 import { WorkbenchComponent } from './components/workbench/workbench.component';
 import { DriveSyncDialogComponent } from './components/drive-sync-dialog/drive-sync-dialog.component';
+import { TeamCollabDialogComponent } from './components/team-collab-dialog/team-collab-dialog.component';
 import { getPageStatusMeta, PageStatus } from './models/editor.models';
 import { AppStateService } from './services/app-state.service';
 import { DocxCodecService } from './services/docx-codec.service';
+import { FirebaseCollabService } from './services/firebase-collab.service';
 import { GoogleDriveSyncService } from './services/google-drive-sync.service';
 import { MarkdownCodecService } from './services/markdown-codec.service';
 import { UpdateService } from './services/update.service';
@@ -46,6 +48,7 @@ export interface PaletteEntry {
     SidebarComponent,
     WorkbenchComponent,
     DriveSyncDialogComponent,
+    TeamCollabDialogComponent,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -53,6 +56,7 @@ export interface PaletteEntry {
 export class App {
   readonly state = inject(AppStateService);
   readonly drive = inject(GoogleDriveSyncService);
+  readonly collab = inject(FirebaseCollabService);
   readonly updates = inject(UpdateService);
   private readonly docxCodec = inject(DocxCodecService);
   private readonly markdownCodec = inject(MarkdownCodecService);
@@ -173,6 +177,14 @@ export class App {
     }
 
     entries.push(
+      {
+        id: 'cmd-team-collab',
+        kind: 'command',
+        label: this.collab.isSignedIn() ? 'Manage Team Collaboration' : 'Sign In for Team Collaboration',
+        detail: 'Share workspaces, invite by email or code, and lock pages exclusively',
+        icon: 'pi pi-users',
+        action: () => this.collab.openDialog(),
+      },
       {
         id: 'cmd-drive-sync',
         kind: 'command',

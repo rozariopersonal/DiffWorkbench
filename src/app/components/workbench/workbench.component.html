@@ -1,4 +1,25 @@
 @if (state.activePage(); as page) {
+  @if (isReadOnlyByLock() && collab.activePageLock(); as lock) {
+    <div class="lock-banner" role="status">
+      <div class="lock-banner-left">
+        <i class="pi pi-lock"></i>
+        <span>
+          <strong>Read-Only</strong> — Locked by <strong>{{ lock.userName || lock.userEmail }}</strong>
+          (auto-releases if inactive for 2 minutes).
+        </span>
+      </div>
+      @if (isActiveWorkspaceOwner()) {
+        <p-button
+          label="Force Unlock"
+          icon="pi pi-unlock"
+          size="small"
+          severity="warn"
+          [outlined]="true"
+          (onClick)="onForceUnlockActivePage()"
+        />
+      }
+    </div>
+  }
   <p-splitter
     [panelSizes]="[36, 32, 32]"
     [minSizes]="[24, 22, 22]"
@@ -62,7 +83,7 @@
                 [highlightTarget]="correctedHighlightTarget()"
                 highlightKind="corrected"
                 surfaceLabel="Corrected Text"
-                [editable]="true"
+                [editable]="!isReadOnlyByLock()"
                 (htmlEdited)="onCorrectedEdited($event)"
                 (viewportScroll)="onCorrectedScroll()"
               />
@@ -317,7 +338,7 @@
           [htmlContent]="state.finalOutputHtml()"
           highlightKind="final"
           surfaceLabel="Final Page"
-          [editable]="true"
+          [editable]="!isReadOnlyByLock()"
           (htmlEdited)="onFinalEdited($event)"
         />
       </section>

@@ -1,0 +1,442 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: /inviteCodes/{code}
+    // Document ID: shareable invite code string (4..64 chars)
+    // Fields:
+    //   - workspaceId: string (required, 1..128) - target workspace document ID
+    //   - workspaceName: string (required, 1..200) - display name of the workspace
+    //   - createdBy: string (required, == request.auth.uid) - workspace owner UID
+    //   - createdAt: number (required, > 0) - creation epoch ms
+    //
+    // Collection: /workspaces/{wsId}
+    // Document ID: workspace ID string (1..128 chars)
+    // Fields:
+    //   - id: string (required, == wsId, immutable)
+    //   - name: string (required, 1..200)
+    //   - ownerUid: string (required, immutable)
+    //   - ownerEmail: string (required, valid email)
+    //   - memberUids: list<string> (required, max 200; must contain ownerUid)
+    //   - memberEmails: list<string> (required, max 200; lowercased)
+    //   - inviteCode: string (required, 0..64)
+    //   - members: map<uid, TeamMember> (required, max 200)
+    //       TeamMember: { uid, email, displayName, role ('owner'|'editor'), joinedAt }
+    //   - createdAt: number (required, > 0, immutable)
+    //   - updatedAt: number (required, > 0)
+    //   - lastJoinCode: string (optional, 0..193) - transient invite-code proof
+    //       MUST equal "<inviteCode>:<request.auth.uid>" when self-joining by invite code.
+    //       Binding the caller's UID prevents replay/bypass using a previous joiner's value.
+    //
+    // Collection: /workspaces/{wsId}/projects/{projId}
+    // Document ID: project ID string (1..128 chars)
+    // Fields:
+    //   - id: string (required, == projId, immutable)
+    //   - name: string (required, 1..200)
+    //   - updatedAt: number (required, > 0)
+    //   - sourceFileName: string (optional/null, 0..260)
+    //   - createdAt: number (optional, > 0, immutable if set)
+    //   NOTE: sourceDocxBase64 is explicitly disallowed (do not store large binaries in Firestore).
+    //
+    // Collection: /workspaces/{wsId}/projects/{projId}/pages/{pageId}
+    // Document ID: page ID string (1..128 chars)
+    // Fields:
+    //   - id: string (required, == pageId, immutable)
+    //   - title: string (required, 0..300)
+    //   - pageNumber: number (required, 0..100000)
+    //   - status: string (required, 'pending' | 'in_progress' | 'complete')
+    //   - revision: number (required, >= 0, non-decreasing on content updates)
+    //   - sourceOrigin: string (required, 'MD' | 'DOCX' | 'PDF' | 'Manual')
+    //   - sourceHtml: string (required, 0..400000)
+    //   - correctedHtml: string (required, 0..400000)
+    //   - manualFinalHtml: string (optional/null, 0..400000)
+    //   - docxParaStart: number (optional/null, >= 0)
+    //   - docxParaEnd: number (optional/null, >= 0)
+    //   - hunks: list (required, max 2000)
+    //   - updatedAt: number (required, > 0)
+    //   - updatedBy: string (optional/null, 0..128)
+    //   - updatedByEmail: string (optional/null, 0..254)
+    //   - lock: null | map { userId, userName, userEmail, deviceId, acquiredAt, expiresAt }
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    function hasVerifiedAuthEmail() {
+      return isAuthenticated() &&
+        request.auth.token.email is string &&
+        request.auth.token.email.size() > 0 &&
+        request.auth.token.email_verified == true;
+    }
+
+    function authEmailLower() {
+      return request.auth.token.email.lower();
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+        data[field] == null ||
+        isValidString(data[field], minLen, maxLen);
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() <= 254 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidList(list, maxSize) {
+      return list is list && list.size() <= maxSize;
+    }
+
+    // Workspace document lookup helpers (Firestore caches identical get/exists per request)
+    function workspacePath(wsId) {
+      return /databases/$(database)/documents/workspaces/$(wsId);
+    }
+
+    function workspaceExists(wsId) {
+      return exists(workspacePath(wsId));
+    }
+
+    function getWorkspace(wsId) {
+      return get(workspacePath(wsId)).data;
+    }
+
+    function isWorkspaceOwner(wsId) {
+      return isAuthenticated() &&
+        workspaceExists(wsId) &&
+        getWorkspace(wsId).ownerUid == request.auth.uid;
+    }
+
+    function isWorkspaceMember(wsId) {
+      return isAuthenticated() &&
+        workspaceExists(wsId) &&
+        request.auth.uid in getWorkspace(wsId).memberUids;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidInviteCode(data, code) {
+      return isValidString(code, 4, 64) &&
+        hasOnlyAllowedFields(data, ['workspaceId', 'workspaceName', 'createdBy', 'createdAt']) &&
+        hasRequiredFields(data, ['workspaceId', 'workspaceName', 'createdBy', 'createdAt']) &&
+        isValidString(data.workspaceId, 1, 128) &&
+        isValidString(data.workspaceName, 1, 200) &&
+        isValidString(data.createdBy, 1, 128) &&
+        data.createdAt is number && data.createdAt > 0;
+    }
+
+    function isValidMemberEntry(member, expectedUid) {
+      return member is map &&
+        hasOnlyAllowedFields(member, ['uid', 'email', 'displayName', 'role', 'joinedAt']) &&
+        hasRequiredFields(member, ['uid', 'email', 'displayName', 'role', 'joinedAt']) &&
+        member.uid == expectedUid &&
+        isValidString(member.uid, 1, 128) &&
+        isValidEmail(member.email) &&
+        isValidString(member.displayName, 0, 120) &&
+        member.role in ['owner', 'editor'] &&
+        member.joinedAt is number && member.joinedAt > 0;
+    }
+
+    function isValidWorkspace(data, wsId) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'name', 'ownerUid', 'ownerEmail',
+          'memberUids', 'memberEmails', 'inviteCode', 'members',
+          'createdAt', 'updatedAt', 'lastJoinCode'
+        ]) &&
+        hasRequiredFields(data, [
+          'id', 'name', 'ownerUid', 'ownerEmail',
+          'memberUids', 'memberEmails', 'inviteCode', 'members',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.id == wsId &&
+        isValidString(data.id, 1, 128) &&
+        isValidString(data.name, 1, 200) &&
+        isValidString(data.ownerUid, 1, 128) &&
+        isValidEmail(data.ownerEmail) &&
+        isValidList(data.memberUids, 200) &&
+        isValidList(data.memberEmails, 200) &&
+        data.ownerUid in data.memberUids &&
+        isValidString(data.inviteCode, 0, 64) &&
+        data.members is map && data.members.size() <= 200 &&
+        data.createdAt is number && data.createdAt > 0 &&
+        data.updatedAt is number && data.updatedAt > 0 &&
+        isValidOptionalString(data, 'lastJoinCode', 0, 193);
+    }
+
+    function isWorkspaceOwnerUpdate() {
+      return resource.data.ownerUid == request.auth.uid &&
+        areImmutableFieldsUnchanged(['id', 'ownerUid', 'createdAt']) &&
+        request.resource.data.ownerUid in request.resource.data.memberUids;
+    }
+
+    function isWorkspaceMemberHeartbeatOrLeave() {
+      let affected = request.resource.data.diff(resource.data).affectedKeys();
+      return request.auth.uid in resource.data.memberUids &&
+        request.auth.uid != resource.data.ownerUid &&
+        (
+          // Heartbeat: only updatedAt
+          affected.hasOnly(['updatedAt']) ||
+          // Leave: remove ONLY self from memberUids and members
+          (
+            affected.hasOnly(['memberUids', 'members', 'updatedAt']) &&
+            !(request.auth.uid in request.resource.data.memberUids) &&
+            request.resource.data.memberUids.size() == resource.data.memberUids.size() - 1 &&
+            resource.data.memberUids.hasAll(request.resource.data.memberUids) &&
+            request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([request.auth.uid]) &&
+            !(request.auth.uid in request.resource.data.members)
+          )
+        );
+    }
+
+    function isWorkspaceSelfJoin() {
+      let affected = request.resource.data.diff(resource.data).affectedKeys();
+      let isAddingOnlySelf =
+        !(request.auth.uid in resource.data.memberUids) &&
+        request.resource.data.memberUids.size() == resource.data.memberUids.size() + 1 &&
+        request.resource.data.memberUids.hasAll(resource.data.memberUids) &&
+        request.auth.uid in request.resource.data.memberUids &&
+        request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([request.auth.uid]) &&
+        request.auth.uid in request.resource.data.members &&
+        isValidMemberEntry(request.resource.data.members[request.auth.uid], request.auth.uid) &&
+        request.resource.data.members[request.auth.uid].role == 'editor';
+
+      let viaEmailInvite =
+        affected.hasOnly(['memberUids', 'members', 'updatedAt']) &&
+        hasVerifiedAuthEmail() &&
+        authEmailLower() in resource.data.memberEmails;
+
+      let viaInviteCode =
+        affected.hasOnly(['memberUids', 'members', 'updatedAt', 'lastJoinCode']) &&
+        resource.data.inviteCode is string &&
+        resource.data.inviteCode.size() >= 4 &&
+        'lastJoinCode' in request.resource.data &&
+        request.resource.data.lastJoinCode == resource.data.inviteCode + ':' + request.auth.uid;
+
+      return isAddingOnlySelf && (viaEmailInvite || viaInviteCode);
+    }
+
+    function isValidProject(data, projId) {
+      return hasOnlyAllowedFields(data, ['id', 'name', 'updatedAt', 'sourceFileName', 'createdAt']) &&
+        hasRequiredFields(data, ['id', 'name', 'updatedAt']) &&
+        data.id == projId &&
+        isValidString(data.id, 1, 128) &&
+        isValidString(data.name, 1, 200) &&
+        data.updatedAt is number && data.updatedAt > 0 &&
+        isValidOptionalString(data, 'sourceFileName', 0, 260) &&
+        (!('createdAt' in data) || (data.createdAt is number && data.createdAt > 0));
+    }
+
+    function isValidPageLock(lock) {
+      return lock == null || (
+        lock is map &&
+        hasOnlyAllowedFields(lock, ['userId', 'userName', 'userEmail', 'deviceId', 'acquiredAt', 'expiresAt']) &&
+        hasRequiredFields(lock, ['userId', 'userName', 'userEmail', 'deviceId', 'acquiredAt', 'expiresAt']) &&
+        isValidString(lock.userId, 1, 128) &&
+        isValidString(lock.userName, 0, 120) &&
+        isValidString(lock.userEmail, 0, 254) &&
+        isValidString(lock.deviceId, 1, 128) &&
+        lock.acquiredAt is number && lock.acquiredAt > 0 &&
+        lock.expiresAt is number && lock.expiresAt >= lock.acquiredAt
+      );
+    }
+
+    function isValidPage(data, pageId) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'title', 'pageNumber', 'status', 'revision',
+          'sourceOrigin', 'sourceHtml', 'correctedHtml', 'manualFinalHtml',
+          'docxParaStart', 'docxParaEnd', 'hunks',
+          'updatedAt', 'updatedBy', 'updatedByEmail', 'lock'
+        ]) &&
+        hasRequiredFields(data, [
+          'id', 'title', 'pageNumber', 'status', 'revision',
+          'sourceOrigin', 'sourceHtml', 'correctedHtml', 'hunks', 'updatedAt'
+        ]) &&
+        data.id == pageId &&
+        isValidString(data.id, 1, 128) &&
+        isValidString(data.title, 0, 300) &&
+        data.pageNumber is number && data.pageNumber >= 0 && data.pageNumber <= 100000 &&
+        data.status in ['pending', 'in_progress', 'complete'] &&
+        data.revision is number && data.revision >= 0 &&
+        data.sourceOrigin in ['MD', 'DOCX', 'PDF', 'Manual'] &&
+        isValidString(data.sourceHtml, 0, 400000) &&
+        isValidString(data.correctedHtml, 0, 400000) &&
+        isValidOptionalString(data, 'manualFinalHtml', 0, 400000) &&
+        (!('docxParaStart' in data) || data.docxParaStart == null || (data.docxParaStart is number && data.docxParaStart >= 0)) &&
+        (!('docxParaEnd' in data) || data.docxParaEnd == null || (data.docxParaEnd is number && data.docxParaEnd >= 0)) &&
+        isValidList(data.hunks, 2000) &&
+        data.updatedAt is number && data.updatedAt > 0 &&
+        isValidOptionalString(data, 'updatedBy', 0, 128) &&
+        isValidOptionalString(data, 'updatedByEmail', 0, 254) &&
+        (!('lock' in data) || isValidPageLock(data.lock));
+    }
+
+    function isPageUnlockedOrExpired(data) {
+      return !('lock' in data) ||
+        data.lock == null ||
+        data.lock.expiresAt < request.time.toMillis();
+    }
+
+    function isPageLockedByMe(data) {
+      return 'lock' in data &&
+        data.lock != null &&
+        data.lock.userId == request.auth.uid;
+    }
+
+    function canWriteLockForSelf(data) {
+      return !('lock' in data) ||
+        data.lock == null ||
+        data.lock.userId == request.auth.uid;
+    }
+
+    function isPageContentChanging() {
+      return request.resource.data.diff(resource.data).affectedKeys()
+        .hasAny(['sourceHtml', 'correctedHtml', 'manualFinalHtml', 'hunks', 'title', 'status']);
+    }
+
+    // ===============================================================
+    // 1. Invite Codes (direct lookup only, no enumeration)
+    // ===============================================================
+    match /inviteCodes/{code} {
+      allow get: if isAuthenticated();
+      allow list: if false;
+      allow create: if isAuthenticated() &&
+        isValidInviteCode(request.resource.data, code) &&
+        request.resource.data.createdBy == request.auth.uid &&
+        isWorkspaceOwner(request.resource.data.workspaceId);
+      allow update: if false;
+      allow delete: if isAuthenticated() &&
+        resource.data.createdBy == request.auth.uid;
+    }
+
+    // ===============================================================
+    // 2. Workspaces
+    // ===============================================================
+    match /workspaces/{wsId} {
+      allow read: if isAuthenticated() && (
+        request.auth.uid in resource.data.memberUids ||
+        (hasVerifiedAuthEmail() && authEmailLower() in resource.data.memberEmails)
+      );
+
+      allow create: if isAuthenticated() &&
+        isValidWorkspace(request.resource.data, wsId) &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        request.auth.uid in request.resource.data.memberUids &&
+        request.resource.data.memberUids.size() == 1 &&
+        request.resource.data.members.keys().hasOnly([request.auth.uid]) &&
+        isValidMemberEntry(request.resource.data.members[request.auth.uid], request.auth.uid) &&
+        request.resource.data.members[request.auth.uid].role == 'owner';
+
+      allow update: if isAuthenticated() &&
+        isValidWorkspace(request.resource.data, wsId) &&
+        (
+          isWorkspaceOwnerUpdate() ||
+          isWorkspaceMemberHeartbeatOrLeave() ||
+          isWorkspaceSelfJoin()
+        );
+
+      allow delete: if isAuthenticated() &&
+        resource.data.ownerUid == request.auth.uid;
+
+      // =============================================================
+      // 3. Projects (metadata only; no sourceDocxBase64 binaries)
+      // =============================================================
+      match /projects/{projId} {
+        allow read: if isWorkspaceMember(wsId);
+
+        allow create: if isWorkspaceMember(wsId) &&
+          isValidProject(request.resource.data, projId);
+
+        allow update: if isWorkspaceMember(wsId) &&
+          isValidProject(request.resource.data, projId) &&
+          areImmutableFieldsUnchanged(['id', 'createdAt']);
+
+        allow delete: if isWorkspaceMember(wsId);
+
+        // ===========================================================
+        // 4. Pages (with exclusive lock & monotonic revision)
+        // ===========================================================
+        match /pages/{pageId} {
+          allow read: if isWorkspaceMember(wsId);
+
+          allow create: if isWorkspaceMember(wsId) &&
+            isValidPage(request.resource.data, pageId) &&
+            canWriteLockForSelf(request.resource.data);
+
+          allow update: if isWorkspaceMember(wsId) &&
+            isValidPage(request.resource.data, pageId) &&
+            areImmutableFieldsUnchanged(['id']) &&
+            (
+              // Workspace owner can force-unlock a page (setting lock to null)
+              (
+                isWorkspaceOwner(wsId) &&
+                request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lock', 'updatedAt']) &&
+                (!('lock' in request.resource.data) || request.resource.data.lock == null)
+              ) ||
+              // Standard edit / lock acquire / renew / release
+              (
+                (isPageUnlockedOrExpired(resource.data) || isPageLockedByMe(resource.data)) &&
+                canWriteLockForSelf(request.resource.data) &&
+                (!isPageContentChanging() || request.resource.data.revision >= resource.data.revision)
+              )
+            );
+
+          allow delete: if isWorkspaceOwner(wsId) ||
+            (
+              isWorkspaceMember(wsId) &&
+              (isPageUnlockedOrExpired(resource.data) || isPageLockedByMe(resource.data))
+            );
+        }
+      }
+    }
+
+    // ===============================================================
+    // Default Deny Everything Else
+    // ===============================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,9 +1,29 @@
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
   flex: 1 1 auto;
   min-width: 0;
   height: 100%;
   overflow: hidden;
+}
+
+.lock-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 12px;
+  background: rgba(230, 138, 0, 0.14);
+  border-bottom: 1px solid rgba(230, 138, 0, 0.4);
+  color: #f6b24d;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.lock-banner-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 :host ::ng-deep .workbench-splitter,

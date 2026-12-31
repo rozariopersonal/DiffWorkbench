@@ -47,12 +47,46 @@ export interface DiffHunk {
   blockTag?: 'h1' | 'h2' | 'h3' | 'p' | 'li' | 'blockquote' | 'pre';
 }
 
+export interface PageLock {
+  userId: string;
+  userName: string;
+  userEmail: string;
+  deviceId: string;
+  acquiredAt: number;
+  expiresAt: number;
+}
+
+export interface TeamMember {
+  uid: string;
+  email: string;
+  displayName: string;
+  role: 'owner' | 'editor';
+  joinedAt: number;
+}
+
+export interface SharedWorkspaceMeta {
+  id: string;
+  name: string;
+  ownerUid: string;
+  ownerEmail: string;
+  memberUids: string[];
+  memberEmails: string[];
+  inviteCode: string;
+  members: Record<string, TeamMember>;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface EditorPage {
   id: string;
   title: string;
   pageNumber: number;
   status: PageStatus;
   updatedAt?: number;
+  updatedBy?: string;
+  updatedByEmail?: string;
+  revision?: number;
+  lock?: PageLock | null;
   sourceOrigin: 'MD' | 'DOCX' | 'PDF' | 'Manual';
   sourceHtml: string;
   correctedHtml: string;
@@ -75,6 +109,12 @@ export interface EditorWorkspace {
   id: string;
   name: string;
   updatedAt?: number;
+  isShared?: boolean;
+  ownerUid?: string;
+  ownerEmail?: string;
+  inviteCode?: string;
+  memberEmails?: string[];
+  members?: Record<string, TeamMember>;
   projects: EditorProject[];
 }
 

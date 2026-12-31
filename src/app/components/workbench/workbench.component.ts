@@ -17,6 +17,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { DialogModule } from 'primeng/dialog';
 import { MessageService } from 'primeng/api';
 import { AppStateService } from '../../services/app-state.service';
+import { FirebaseCollabService } from '../../services/firebase-collab.service';
 import { MarkdownCodecService } from '../../services/markdown-codec.service';
 import { DiffHighlightTarget, DiffHunk, DiffStatus } from '../../models/editor.models';
 import { MarkdownSurfaceComponent } from '../markdown-surface/markdown-surface.component';
@@ -38,8 +39,16 @@ import { MarkdownSurfaceComponent } from '../markdown-surface/markdown-surface.c
 })
 export class WorkbenchComponent {
   readonly state = inject(AppStateService);
+  readonly collab = inject(FirebaseCollabService);
   private readonly markdownCodec = inject(MarkdownCodecService);
   private readonly messageService = inject(MessageService);
+
+  readonly isReadOnlyByLock = computed(() => this.collab.lockMode() === 'readonly');
+  readonly isActiveWorkspaceOwner = computed(() => {
+    const ws = this.state.activeWorkspace();
+    const uid = this.collab.currentUser()?.uid;
+    return Boolean(ws?.isShared && uid && ws.ownerUid === uid);
+  });
 
   @Output() importDocumentClick = new EventEmitter<void>();
 
@@ -253,8 +262,17 @@ export class WorkbenchComponent {
     });
   }
 
+  onForceUnlockActivePage(): void {
+    const ws = this.state.activeWorkspace();
+    const proj = this.state.activeProject();
+    const page = this.state.activePage();
+    if (!ws || !proj || !page) return;
+    void this.collab.forceUnlockPage(ws.id, proj.id, page.id);
+  }
+
   onAcceptHunk(hunkId: string, event: Event): void {
     event.stopPropagation();
+    if (this.isReadOnlyByLock()) return;
     const autoCompleted = this.state.setHunkStatus(hunkId, 'accepted');
     if (autoCompleted) {
       this.messageService.add({
