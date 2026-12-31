@@ -20,6 +20,7 @@
 
 .sidebar-header {
   height: 36px;
+  min-height: 36px;
   padding: 0 8px 0 10px;
   display: flex;
   align-items: center;
@@ -27,6 +28,7 @@
   gap: 6px;
   background: var(--chrome-bg);
   border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
 }
 
 .sidebar-header-actions {
