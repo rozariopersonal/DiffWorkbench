@@ -1,4 +1,4 @@
-import { Component, ElementRef, ViewChild, computed, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ToastModule } from 'primeng/toast';
 import { DialogModule } from 'primeng/dialog';
@@ -50,7 +50,7 @@ export interface PaletteEntry {
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
-export class App {
+export class App implements OnDestroy {
   readonly state = inject(AppStateService);
   readonly collab = inject(FirebaseCollabService);
   readonly updates = inject(UpdateService);
@@ -62,13 +62,45 @@ export class App {
 
   readonly paletteQuery = signal<string>('');
 
+  private readonly onWheelZoom = (event: WheelEvent): void => {
+    if (!(event.ctrlKey || event.metaKey)) return;
+    event.preventDefault();
+    if (event.deltaY < 0) {
+      this.state.zoomIn();
+    } else if (event.deltaY > 0) {
+      this.state.zoomOut();
+    }
+  };
+
   constructor() {
     void this.updates.checkOnStartupIfDue();
+    window.addEventListener('wheel', this.onWheelZoom, { passive: false });
     effect(() => {
       if (this.state.commandPaletteOpen()) {
         this.paletteQuery.set('');
       }
     });
+  }
+
+  ngOnDestroy(): void {
+    window.removeEventListener('wheel', this.onWheelZoom);
+  }
+
+  @HostListener('window:keydown', ['$event'])
+  onZoomKeydown(event: KeyboardEvent): void {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+    const key = event.key;
+    const code = event.code;
+    if (key === '+' || key === '=' || code === 'Equal' || code === 'NumpadAdd') {
+      event.preventDefault();
+      this.state.zoomIn();
+    } else if (key === '-' || key === '_' || code === 'Minus' || code === 'NumpadSubtract') {
+      event.preventDefault();
+      this.state.zoomOut();
+    } else if (key === '0' || code === 'Digit0' || code === 'Numpad0') {
+      event.preventDefault();
+      this.state.resetZoom();
+    }
   }
 
   get updateDialogVisible(): boolean {
@@ -230,6 +262,30 @@ export class App {
         detail: 'Toggle left workspace explorer (Ctrl+B)',
         icon: 'pi pi-bars',
         action: () => this.state.toggleSidebar(),
+      },
+      {
+        id: 'cmd-zoom-in',
+        kind: 'command',
+        label: `Zoom In (${this.state.zoomPercent()}%)`,
+        detail: 'Increase interface and editor zoom (Ctrl++ / Ctrl+Scroll)',
+        icon: 'pi pi-search-plus',
+        action: () => this.state.zoomIn(),
+      },
+      {
+        id: 'cmd-zoom-out',
+        kind: 'command',
+        label: `Zoom Out (${this.state.zoomPercent()}%)`,
+        detail: 'Decrease interface and editor zoom (Ctrl+- / Ctrl+Scroll)',
+        icon: 'pi pi-search-minus',
+        action: () => this.state.zoomOut(),
+      },
+      {
+        id: 'cmd-zoom-reset',
+        kind: 'command',
+        label: 'Reset Zoom (100%)',
+        detail: 'Restore default 100% zoom level (Ctrl+0)',
+        icon: 'pi pi-replay',
+        action: () => this.state.resetZoom(),
       }
     );
 

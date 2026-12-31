@@ -59,4 +59,32 @@ describe('AppStateService', () => {
     expect(restored.pages).toBe(1);
     expect(appState.workspaces()[0].name).toBe('Backup Workspace');
   });
+
+  it('steps, clamps, and resets zoom factor cleanly', () => {
+    localStorage.removeItem('diffworkbench.zoomFactor');
+    TestBed.configureTestingModule({});
+    const appState = TestBed.inject(AppStateService);
+
+    appState.resetZoom();
+    expect(appState.zoomFactor()).toBe(1);
+    expect(appState.zoomPercent()).toBe(100);
+
+    appState.zoomIn();
+    expect(appState.zoomPercent()).toBe(110);
+    expect(document.documentElement.classList.contains('app-css-zoom')).toBe(true);
+
+    appState.zoomOut();
+    appState.zoomOut();
+    expect(appState.zoomPercent()).toBe(90);
+
+    appState.setZoom(3.5);
+    expect(appState.zoomFactor()).toBe(2);
+
+    appState.setZoom(0.1);
+    expect(appState.zoomFactor()).toBe(0.5);
+
+    appState.resetZoom();
+    expect(appState.zoomFactor()).toBe(1);
+    expect(document.documentElement.classList.contains('app-css-zoom')).toBe(false);
+  });
 });

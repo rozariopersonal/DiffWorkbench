@@ -7,6 +7,12 @@
   background: var(--app-bg);
 }
 
+:host-context(html.app-css-zoom) .app-layout {
+  zoom: var(--app-zoom, 1);
+  height: calc(100vh / var(--app-zoom, 1));
+  width: calc(100vw / var(--app-zoom, 1));
+}
+
 .app-main {
   flex: 1 1 auto;
   min-height: 0;
@@ -373,4 +379,26 @@
   text-align: center;
   color: var(--text-muted);
   font-size: 12.5px;
+}
+
+.sb-zoom-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.sb-zoom-btn {
+  padding: 0 5px;
+  min-width: 18px;
+  justify-content: center;
+}
+
+.sb-zoom-value {
+  min-width: 38px;
+  justify-content: center;
+  padding: 0 4px;
+  font-variant-numeric: tabular-nums;
 }

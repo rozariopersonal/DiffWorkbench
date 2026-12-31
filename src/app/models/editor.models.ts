@@ -220,6 +220,8 @@ export interface ElectronBridge {
   openDocumentFile: () => Promise<{ fileName: string; base64: string; text?: string } | null>;
   saveDocxFile: (defaultName: string, base64: string) => Promise<{ filePath: string } | null>;
   getAppInfo: () => Promise<{ version: string; dbPath: string; platform: string }>;
+  getZoomFactor?: () => Promise<number>;
+  setZoomFactor?: (factor: number) => Promise<number>;
   checkForUpdate?: () => Promise<AppUpdateCheckResult>;
   openExternalUrl?: (url: string) => Promise<boolean>;
 }

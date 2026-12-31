@@ -88,6 +88,20 @@ function registerIpcHandlers(dbPath) {
     platform: process.platform,
   }));
 
+  ipcMain.handle('view:getZoom', () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return 1;
+    return mainWindow.webContents.getZoomFactor();
+  });
+
+  ipcMain.handle('view:setZoom', (_event, factor) => {
+    if (!mainWindow || mainWindow.isDestroyed()) return 1;
+    const numeric = Number(factor);
+    const clamped = Number.isFinite(numeric) ? Math.min(2, Math.max(0.5, numeric)) : 1;
+    const rounded = Math.round(clamped * 100) / 100;
+    mainWindow.webContents.setZoomFactor(rounded);
+    return rounded;
+  });
+
   ipcMain.handle('app:openExternal', async (_event, targetUrl) => {
     try {
       const parsed = new URL(String(targetUrl || ''));

@@ -72,6 +72,37 @@
       @if (state.activePage()) {
         <span class="sb-item sb-mono">{{ activePageWordCount() }} words</span>
       }
+      <div class="sb-zoom-group" role="group" aria-label="Zoom Controls">
+        <button
+          type="button"
+          class="sb-item sb-btn sb-zoom-btn"
+          (click)="state.zoomOut()"
+          [disabled]="state.zoomFactor() <= 0.5"
+          title="Zoom Out (Ctrl+-)"
+          aria-label="Zoom Out"
+        >
+          <i class="pi pi-minus"></i>
+        </button>
+        <button
+          type="button"
+          class="sb-item sb-btn sb-mono sb-zoom-value"
+          (click)="state.resetZoom()"
+          title="Reset Zoom to 100% (Ctrl+0)"
+          aria-label="Reset Zoom"
+        >
+          {{ state.zoomPercent() }}%
+        </button>
+        <button
+          type="button"
+          class="sb-item sb-btn sb-zoom-btn"
+          (click)="state.zoomIn()"
+          [disabled]="state.zoomFactor() >= 2"
+          title="Zoom In (Ctrl++)"
+          aria-label="Zoom In"
+        >
+          <i class="pi pi-plus"></i>
+        </button>
+      </div>
       <button
         type="button"
         class="sb-item sb-btn"

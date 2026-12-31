@@ -33,15 +33,23 @@ export class AppStateService {
   readonly deletedPageIds = signal<Record<string, number>>({});
   readonly lastLocalMutationAt = signal<number>(0);
   readonly hydrated = signal<boolean>(false);
+  readonly zoomFactor = signal<number>(this.loadInitialZoomFactor());
+  readonly zoomPercent = computed(() => Math.round(this.zoomFactor() * 100));
   readonly appVersion = '2.2.1';
   readonly storageLabel = computed(() =>
     this.persistence.isElectron ? 'SQLite Local DB' : 'IndexedDB Local Persistence'
   );
 
+  private static readonly ZOOM_STORAGE_KEY = 'diffworkbench.zoomFactor';
+  private static readonly ZOOM_MIN = 0.5;
+  private static readonly ZOOM_MAX = 2.0;
+  private static readonly ZOOM_STEP = 0.1;
+
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     document.documentElement.classList.toggle('app-dark', this.darkMode());
+    this.applyZoom(this.zoomFactor());
     void this.hydrateFromPersistence();
 
     effect(() => {
@@ -819,6 +827,57 @@ export class AppStateService {
       return status;
     }
     return 'pending';
+  }
+
+  setZoom(factor: number): number {
+    const numeric = Number(factor);
+    const clamped = Number.isFinite(numeric)
+      ? Math.min(AppStateService.ZOOM_MAX, Math.max(AppStateService.ZOOM_MIN, numeric))
+      : 1;
+    const rounded = Math.round(clamped * 100) / 100;
+    this.zoomFactor.set(rounded);
+    try {
+      localStorage.setItem(AppStateService.ZOOM_STORAGE_KEY, String(rounded));
+    } catch {
+      // Ignore storage quota/access errors
+    }
+    this.applyZoom(rounded);
+    return rounded;
+  }
+
+  zoomIn(): number {
+    return this.setZoom(this.zoomFactor() + AppStateService.ZOOM_STEP);
+  }
+
+  zoomOut(): number {
+    return this.setZoom(this.zoomFactor() - AppStateService.ZOOM_STEP);
+  }
+
+  resetZoom(): number {
+    return this.setZoom(1);
+  }
+
+  private loadInitialZoomFactor(): number {
+    try {
+      const raw = localStorage.getItem(AppStateService.ZOOM_STORAGE_KEY);
+      if (!raw) return 1;
+      const parsed = Number(raw);
+      if (!Number.isFinite(parsed)) return 1;
+      return Math.round(Math.min(AppStateService.ZOOM_MAX, Math.max(AppStateService.ZOOM_MIN, parsed)) * 100) / 100;
+    } catch {
+      return 1;
+    }
+  }
+
+  private applyZoom(factor: number): void {
+    if (window.electronAPI?.setZoomFactor) {
+      document.documentElement.style.removeProperty('--app-zoom');
+      document.documentElement.classList.remove('app-css-zoom');
+      void window.electronAPI.setZoomFactor(factor);
+      return;
+    }
+    document.documentElement.style.setProperty('--app-zoom', String(factor));
+    document.documentElement.classList.toggle('app-css-zoom', factor !== 1);
   }
 
   private decodeBase64Utf8(base64: string): string {
