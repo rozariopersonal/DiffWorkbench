@@ -25,7 +25,11 @@
         <i class="pi pi-angle-right crumb-sep"></i>
         <span class="crumb-active">{{ page.title }}</span>
       </div>
+    }
+  </div>
 
+  <div class="topbar-center">
+    @if (state.activePage()) {
       <div class="page-nav-stepper" aria-label="Page Navigation">
         <button
           type="button"
@@ -52,9 +56,7 @@
         </button>
       </div>
     }
-  </div>
 
-  <div class="topbar-center">
     <button
       type="button"
       class="cmd-palette-trigger"
