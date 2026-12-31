@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Output, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TreeNode, MessageService } from 'primeng/api';
 import { TreeModule, TreeNodeSelectEvent } from 'primeng/tree';
@@ -44,6 +44,8 @@ export class SidebarComponent {
   readonly state = inject(AppStateService);
   private readonly collab = inject(FirebaseCollabService);
   private readonly messageService = inject(MessageService);
+
+  @Output() importDocumentClick = new EventEmitter<void>();
 
   readonly filterQuery = signal<string>('');
   readonly statusFilter = signal<'all' | PageStatus>('all');

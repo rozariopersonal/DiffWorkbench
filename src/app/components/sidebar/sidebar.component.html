@@ -1,15 +1,26 @@
 <aside class="sidebar" aria-label="Workspace Explorer">
   <div class="sidebar-header">
     <span class="sidebar-heading">Explorer</span>
-    <p-button
-      label="Space"
-      icon="pi pi-plus"
-      size="small"
-      [outlined]="true"
-      severity="secondary"
-      (onClick)="openNewWorkspace()"
-      pTooltip="New Workspace"
-    />
+    <div class="sidebar-header-actions">
+      <p-button
+        icon="pi pi-upload"
+        label="Import"
+        size="small"
+        [text]="true"
+        severity="secondary"
+        (onClick)="importDocumentClick.emit()"
+        pTooltip="Import Markdown (.md) or Word (.docx)"
+      />
+      <p-button
+        label="Space"
+        icon="pi pi-plus"
+        size="small"
+        [outlined]="true"
+        severity="secondary"
+        (onClick)="openNewWorkspace()"
+        pTooltip="New Workspace"
+      />
+    </div>
   </div>
 
   @if (state.workspaces().length > 0) {

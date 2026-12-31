@@ -1,7 +1,7 @@
 <p-toast position="bottom-right" />
 
 <div class="app-layout">
-  <app-topbar (importDocxClick)="openImportDialog()" />
+  <app-topbar />
 
   <div class="app-main">
     @if (!state.sidebarCollapsed()) {
@@ -12,7 +12,7 @@
         class="outer-splitter"
       >
         <ng-template pTemplate="panel">
-          <app-sidebar />
+          <app-sidebar (importDocumentClick)="openImportDialog()" />
         </ng-template>
         <ng-template pTemplate="panel">
           <app-workbench (importDocumentClick)="openImportDialog()" />

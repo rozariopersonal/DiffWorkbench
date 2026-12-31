@@ -69,17 +69,6 @@
   </div>
 
   <div class="topbar-right">
-    <p-button
-      icon="pi pi-upload"
-      label="Import"
-      severity="secondary"
-      [text]="true"
-      size="small"
-      (onClick)="importDocxClick.emit()"
-      pTooltip="Import Markdown (.md) or Word (.docx)"
-      tooltipPosition="bottom"
-    />
-    <span class="v-divider"></span>
     @if (collab.activeWorkspaceCollaborators().length > 0) {
       <button
         type="button"

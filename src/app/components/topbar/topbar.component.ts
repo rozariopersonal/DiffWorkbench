@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { TooltipModule } from 'primeng/tooltip';
@@ -15,8 +15,6 @@ import { FirebaseCollabService } from '../../services/firebase-collab.service';
 export class TopbarComponent {
   readonly state = inject(AppStateService);
   readonly collab = inject(FirebaseCollabService);
-
-  @Output() importDocxClick = new EventEmitter<void>();
 
   onPrevPage(): void {
     this.state.goToAdjacentPage(-1);
