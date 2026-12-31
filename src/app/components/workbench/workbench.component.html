@@ -40,49 +40,60 @@
           <ng-template pTemplate="panel">
             <section class="panel" aria-labelledby="corrected-panel-title">
               <div class="panel-header ide-tab-header">
-                <div class="ide-tab is-active">
-                  <span class="panel-step step-corrected">A</span>
-                  <h2 id="corrected-panel-title" class="panel-title">Corrected Text</h2>
-                  <span class="tab-ext">.md</span>
+                <div class="tab-lead-group">
+                  <div class="ide-tab is-active">
+                    <span class="panel-step step-corrected">A</span>
+                    <h2 id="corrected-panel-title" class="panel-title">Corrected Text</h2>
+                    <span class="tab-ext">.md</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="tb-btn"
+                    [class.is-accent-green]="scrollSyncEnabled()"
+                    (click)="toggleScrollSync()"
+                    title="Toggle vertical scroll sync with Source"
+                  >
+                    <i [class]="scrollSyncEnabled() ? 'pi pi-link' : 'pi pi-ban'"></i>
+                    <span>{{ scrollSyncEnabled() ? 'Sync' : 'Unsynced' }}</span>
+                  </button>
                 </div>
                 <div class="panel-meta">
                   <span class="word-badge">{{ correctedWordCount() }}w</span>
-                  <p-button
-                    [icon]="scrollSyncEnabled() ? 'pi pi-link' : 'pi pi-ban'"
-                    [label]="scrollSyncEnabled() ? 'Sync' : 'Unsynced'"
-                    size="small"
-                    [outlined]="true"
-                    [severity]="scrollSyncEnabled() ? 'success' : 'secondary'"
-                    (onClick)="toggleScrollSync()"
-                    pTooltip="Toggle vertical scroll sync with Source"
-                  />
-                  <p-button
-                    label="Paste"
-                    icon="pi pi-clipboard"
-                    size="small"
-                    [text]="true"
-                    severity="secondary"
-                    (onClick)="openPasteDialog('corrected')"
-                    pTooltip="Paste Markdown or LLM code block into Corrected"
-                  />
+                </div>
+              </div>
+              <div class="panel-action-bar" role="toolbar" aria-label="Corrected Text actions">
+                <div class="tb-group">
                   <button
                     type="button"
-                    class="raw-header-toggle"
+                    class="tb-btn"
+                    (click)="openPasteDialog('corrected')"
+                    title="Paste Markdown or LLM code block into Corrected"
+                  >
+                    <i class="pi pi-clipboard"></i>
+                    <span>Paste</span>
+                  </button>
+                </div>
+                <div class="tb-group">
+                  <button
+                    type="button"
+                    class="tb-btn"
                     [class.is-active]="correctedSurface.rawMode()"
                     (click)="correctedSurface.toggleRawMode()"
                     title="Toggle Raw Markdown (.md)"
                   >
-                    {{ correctedSurface.rawMode() ? 'Live' : 'Raw' }}
+                    <i class="pi pi-code"></i>
+                    <span>{{ correctedSurface.rawMode() ? 'Live' : 'Raw' }}</span>
                   </button>
-                  <p-button
-                    icon="pi pi-copy"
-                    size="small"
-                    [text]="true"
-                    severity="secondary"
-                    (onClick)="onCopyCorrected()"
-                    pTooltip="Copy Corrected Text as Markdown"
-                    ariaLabel="Copy Corrected Text as Markdown"
-                  />
+                  <button
+                    type="button"
+                    class="tb-btn"
+                    (click)="onCopyCorrected()"
+                    title="Copy Corrected Text as Markdown"
+                    aria-label="Copy Corrected Text as Markdown"
+                  >
+                    <i class="pi pi-copy"></i>
+                    <span>Copy</span>
+                  </button>
                 </div>
               </div>
 
@@ -111,24 +122,33 @@
                 <div class="panel-meta">
                   <p-tag [value]="page.sourceOrigin" severity="secondary" />
                   <span class="word-badge">{{ sourceWordCount() }}w</span>
+                </div>
+              </div>
+              <div class="panel-action-bar" role="toolbar" aria-label="Source Text actions">
+                <div class="tb-group">
+                  <span class="tb-hint">Original (read-only)</span>
+                </div>
+                <div class="tb-group">
                   <button
                     type="button"
-                    class="raw-header-toggle"
+                    class="tb-btn"
                     [class.is-active]="sourceSurface.rawMode()"
                     (click)="sourceSurface.toggleRawMode()"
                     title="Toggle Raw Markdown (.md)"
                   >
-                    {{ sourceSurface.rawMode() ? 'Live' : 'Raw' }}
+                    <i class="pi pi-code"></i>
+                    <span>{{ sourceSurface.rawMode() ? 'Live' : 'Raw' }}</span>
                   </button>
-                  <p-button
-                    icon="pi pi-copy"
-                    size="small"
-                    [text]="true"
-                    severity="secondary"
-                    (onClick)="onCopySource()"
-                    pTooltip="Copy LLM Proofreading Prompt + Source Markdown"
-                    ariaLabel="Copy LLM Proofreading Prompt + Source Markdown"
-                  />
+                  <button
+                    type="button"
+                    class="tb-btn"
+                    (click)="onCopySource()"
+                    title="Copy LLM Proofreading Prompt + Source Markdown"
+                    aria-label="Copy LLM Proofreading Prompt + Source Markdown"
+                  >
+                    <i class="pi pi-copy"></i>
+                    <span>Copy</span>
+                  </button>
                 </div>
               </div>
 
@@ -151,11 +171,17 @@
     <ng-template pTemplate="panel">
       <section class="panel panel-middle" aria-labelledby="diff-panel-title">
         <div class="panel-header ide-tab-header">
-          <div class="diff-tab-group">
-            <div class="ide-tab is-active">
-              <span class="panel-step step-diff">2</span>
-              <h2 id="diff-panel-title" class="panel-title">Diff Review</h2>
-            </div>
+          <div class="ide-tab is-active">
+            <span class="panel-step step-diff">2</span>
+            <h2 id="diff-panel-title" class="panel-title">Diff Review</h2>
+          </div>
+          <div class="panel-meta">
+            <span class="diff-stat-mini stat-del">-{{ state.diffStats().removedWords }}</span>
+            <span class="diff-stat-mini stat-add">+{{ state.diffStats().addedWords }}</span>
+          </div>
+        </div>
+        <div class="panel-action-bar" role="toolbar" aria-label="Diff Review actions">
+          <div class="tb-group">
             <p-select
               class="page-status-select"
               [styleClass]="'status-pill-select status-pill-' + (page.status || 'pending')"
@@ -186,51 +212,48 @@
               </ng-template>
             </p-select>
           </div>
-          <div class="panel-meta">
-            <span class="diff-stat-mini stat-del">-{{ state.diffStats().removedWords }}</span>
-            <span class="diff-stat-mini stat-add">+{{ state.diffStats().addedWords }}</span>
-            <div class="hunk-stepper" aria-label="Step through diffs">
-              <button
-                type="button"
-                class="hunk-step-btn"
-                [disabled]="visibleHunks().length === 0"
-                (click)="stepHunk(-1)"
-                title="Previous Diff (Alt+Up)"
-                aria-label="Previous Diff"
-              >
-                <i class="pi pi-arrow-up"></i>
-              </button>
-              <button
-                type="button"
-                class="hunk-step-btn"
-                [disabled]="visibleHunks().length === 0"
-                (click)="stepHunk(1)"
-                title="Next Diff (Alt+Down)"
-                aria-label="Next Diff"
-              >
-                <i class="pi pi-arrow-down"></i>
-              </button>
-            </div>
-            <p-button
-              icon="pi pi-check-circle"
-              label="All"
-              severity="success"
-              [text]="true"
-              size="small"
+          <div class="tb-group">
+            <button
+              type="button"
+              class="tb-btn tb-icon-only"
+              [disabled]="visibleHunks().length === 0"
+              (click)="stepHunk(-1)"
+              title="Previous Diff (Alt+Up)"
+              aria-label="Previous Diff"
+            >
+              <i class="pi pi-arrow-up"></i>
+            </button>
+            <button
+              type="button"
+              class="tb-btn tb-icon-only"
+              [disabled]="visibleHunks().length === 0"
+              (click)="stepHunk(1)"
+              title="Next Diff (Alt+Down)"
+              aria-label="Next Diff"
+            >
+              <i class="pi pi-arrow-down"></i>
+            </button>
+            <span class="tb-sep"></span>
+            <button
+              type="button"
+              class="tb-btn tb-accept"
               [disabled]="page.hunks.length === 0 || isReadOnlyByLock()"
-              (onClick)="onAcceptAll()"
-              pTooltip="Accept All Diffs"
-            />
-            <p-button
-              icon="pi pi-times-circle"
-              severity="danger"
-              [text]="true"
-              size="small"
+              (click)="onAcceptAll()"
+              title="Accept All Diffs"
+            >
+              <i class="pi pi-check-circle"></i>
+              <span>All</span>
+            </button>
+            <button
+              type="button"
+              class="tb-btn tb-icon-only tb-reject"
               [disabled]="page.hunks.length === 0 || isReadOnlyByLock()"
-              (onClick)="onRejectAll()"
-              pTooltip="Reject All Diffs"
-              ariaLabel="Reject All Diffs"
-            />
+              (click)="onRejectAll()"
+              title="Reject All Diffs"
+              aria-label="Reject All Diffs"
+            >
+              <i class="pi pi-times-circle"></i>
+            </button>
           </div>
         </div>
 
@@ -363,59 +386,63 @@
           </div>
           <div class="panel-meta">
             <span class="word-badge">{{ outputWordCount() }}w</span>
-            <p-button
-              icon="pi pi-download"
-              label=".md"
-              size="small"
-              [outlined]="true"
-              severity="secondary"
-              styleClass="btn-download-md"
-              (onClick)="onExportPageMarkdown()"
-              pTooltip="Download Final Page as .md"
-              ariaLabel="Download Final Page as .md"
-            />
+          </div>
+        </div>
+        <div class="panel-action-bar" role="toolbar" aria-label="Final Page actions">
+          <div class="tb-group">
             <button
               type="button"
-              class="raw-header-toggle"
+              class="tb-btn"
+              [class.is-accent-green]="state.showFinalTrackChanges()"
+              (click)="state.toggleFinalTrackChanges()"
+              title="Toggle red strikethrough (old) and green text (new) for accepted changes"
+            >
+              <i [class]="state.showFinalTrackChanges() ? 'pi pi-eye' : 'pi pi-eye-slash'"></i>
+              <span>{{ state.showFinalTrackChanges() ? 'Changes: On' : 'Changes: Off' }}</span>
+            </button>
+            @if (state.hasManualFinalEdits()) {
+              <button
+                type="button"
+                class="tb-btn tb-warn"
+                (click)="onResetFinalEdits()"
+                title="Discard manual edits and resync from accepted diffs"
+              >
+                <i class="pi pi-history"></i>
+                <span>Reset</span>
+              </button>
+            }
+          </div>
+          <div class="tb-group">
+            <button
+              type="button"
+              class="tb-btn"
+              (click)="onExportPageMarkdown()"
+              title="Download Final Page as .md"
+              aria-label="Download Final Page as .md"
+            >
+              <i class="pi pi-download"></i>
+              <span>.md</span>
+            </button>
+            <button
+              type="button"
+              class="tb-btn"
               [class.is-active]="finalSurface.rawMode()"
               (click)="finalSurface.toggleRawMode()"
               title="Toggle Raw Markdown (.md)"
             >
-              {{ finalSurface.rawMode() ? 'Live' : 'Raw' }}
+              <i class="pi pi-code"></i>
+              <span>{{ finalSurface.rawMode() ? 'Live' : 'Raw' }}</span>
             </button>
-            <p-button
-              icon="pi pi-copy"
-              size="small"
-              [text]="true"
-              severity="secondary"
-              styleClass="panel-icon-btn"
-              (onClick)="onCopyOutput()"
-              pTooltip="Copy Final Page as Markdown"
-              ariaLabel="Copy Final Page as Markdown"
-            />
+            <button
+              type="button"
+              class="tb-btn tb-icon-only"
+              (click)="onCopyOutput()"
+              title="Copy Final Page as Markdown"
+              aria-label="Copy Final Page as Markdown"
+            >
+              <i class="pi pi-copy"></i>
+            </button>
           </div>
-        </div>
-        <div class="final-sub-toolbar">
-          <p-button
-            [icon]="state.showFinalTrackChanges() ? 'pi pi-eye' : 'pi pi-eye-slash'"
-            [label]="state.showFinalTrackChanges() ? 'Changes: On' : 'Changes: Off'"
-            size="small"
-            [outlined]="true"
-            [severity]="state.showFinalTrackChanges() ? 'success' : 'secondary'"
-            (onClick)="state.toggleFinalTrackChanges()"
-            pTooltip="Toggle red strikethrough (old) and green text (new) for accepted changes"
-          />
-          @if (state.hasManualFinalEdits()) {
-            <p-button
-              label="Reset Edits"
-              icon="pi pi-history"
-              size="small"
-              [text]="true"
-              severity="warn"
-              (onClick)="onResetFinalEdits()"
-              pTooltip="Discard manual edits and resync from accepted diffs"
-            />
-          }
         </div>
 
         <app-markdown-surface

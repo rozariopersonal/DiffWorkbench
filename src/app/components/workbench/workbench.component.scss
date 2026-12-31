@@ -26,6 +26,114 @@
   gap: 8px;
 }
 
+.tab-lead-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* Unified toolbar matching the Markdown .md-format-bar aesthetic across all 3 panes */
+.panel-action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 31px;
+  padding: 4px 8px;
+  background: var(--surface-muted);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.panel-action-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.tb-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.tb-sep {
+  width: 1px;
+  height: 14px;
+  background: var(--border-subtle);
+  margin: 0 3px;
+}
+
+.tb-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.tb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 23px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.tb-btn i {
+  font-size: 11px;
+}
+
+.tb-btn:hover:not(:disabled) {
+  background: var(--surface-bg);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.tb-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.tb-icon-only {
+  width: 24px;
+  padding: 0;
+}
+
+.tb-btn.is-active {
+  background: var(--accent-primary, #4772b3);
+  border-color: var(--accent-primary, #4772b3);
+  color: #ffffff;
+}
+
+.tb-btn.is-accent-green {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(74, 222, 128, 0.35);
+  color: #4ade80;
+}
+
+.tb-btn.tb-accept {
+  color: #4ade80;
+}
+
+.tb-btn.tb-reject {
+  color: #f87171;
+}
+
+.tb-btn.tb-warn {
+  color: #f6b24d;
+}
+
 .diff-stat-mini {
   font-family: var(--font-mono);
   font-size: 10.5px;
