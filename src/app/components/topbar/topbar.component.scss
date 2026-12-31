@@ -96,7 +96,7 @@
 .page-nav-stepper {
   display: inline-flex;
   align-items: center;
-  height: 24px;
+  height: var(--control-height, 28px);
   border: 1px solid var(--border-strong);
   background: var(--widget-bg);
   border-radius: 4px;
@@ -108,11 +108,11 @@
   border: none;
   background: transparent;
   color: var(--text-primary);
-  width: 22px;
+  width: 26px;
   height: 100%;
   display: grid;
   place-items: center;
-  font-size: 10px;
+  font-size: 11px;
   cursor: pointer;
   transition: background 0.12s ease, color 0.12s ease;
 }
@@ -210,16 +210,16 @@
 }
 
 .cmd-palette-trigger {
-  height: 24px;
+  height: var(--control-height, 28px);
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 0 6px 0 9px;
+  padding: 0 7px 0 10px;
   border: 1px solid var(--border-strong);
   border-radius: 4px;
   background: var(--surface-bg);
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: var(--control-font-size, 12.5px);
   cursor: pointer;
   transition: border-color 0.15s ease, color 0.15s ease;
 }

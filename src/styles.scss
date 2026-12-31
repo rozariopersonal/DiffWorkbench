@@ -2,6 +2,9 @@
 
 :root {
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --control-height: 28px;
+  --control-font-size: 12.5px;
+  --control-icon-size: 12.5px;
   --app-bg: #c4c4c4;
   --app-bg-gradient: #cecece;
   --chrome-bg: #e1e1e1;
@@ -391,8 +394,24 @@ html.app-dark .ql-snow .ql-picker {
 }
 
 .p-button.p-button-sm {
-  font-size: 11.5px;
+  height: var(--control-height);
+  font-size: var(--control-font-size);
   font-weight: 500;
+  padding: 0 9px;
+}
+
+.p-button.p-button-sm.p-button-icon-only {
+  width: var(--control-height);
+  padding: 0;
+}
+
+.p-button.p-button-sm .p-button-icon {
+  font-size: var(--control-icon-size);
+}
+
+.p-inputtext {
+  height: var(--control-height);
+  font-size: var(--control-font-size);
 }
 
 html.app-dark .p-button.p-button-text.p-button-secondary {
