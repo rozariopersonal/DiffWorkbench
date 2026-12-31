@@ -346,7 +346,7 @@
 
               <div class="diff-card-actions">
                 <p-button
-                  label="Accept"
+                  [label]="hunk.status === 'accepted' ? 'Accepted' : 'Accept'"
                   icon="pi pi-check"
                   size="small"
                   severity="success"
@@ -354,7 +354,7 @@
                   (onClick)="onAcceptHunk(hunk.id, $event)"
                 />
                 <p-button
-                  label="Reject"
+                  [label]="hunk.status === 'rejected' ? 'Rejected' : 'Reject'"
                   icon="pi pi-times"
                   size="small"
                   severity="danger"
