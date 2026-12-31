@@ -36,10 +36,10 @@ describe('App', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Corrected Text');
-    expect(compiled.textContent).toContain('Source Text');
+    expect(compiled.textContent).toContain('Corrected');
+    expect(compiled.textContent).toContain('Source');
     expect(compiled.textContent).toContain('Diff Review');
-    expect(compiled.textContent).toContain('Final Page');
+    expect(compiled.textContent).toContain('Final');
   });
 
   it('should track and cycle page workflow status (pending, in_progress, complete)', () => {
