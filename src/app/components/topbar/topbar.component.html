@@ -201,16 +201,6 @@
       ariaLabel="Team Collaboration"
     />
     <p-button
-      [icon]="drive.syncing() ? 'pi pi-spin pi-spinner' : drive.connected() ? 'pi pi-cloud-upload' : 'pi pi-cloud'"
-      [text]="true"
-      [severity]="drive.connected() ? 'primary' : 'secondary'"
-      size="small"
-      (onClick)="state.openDriveDialog()"
-      [pTooltip]="drive.connected() ? 'Google Drive Sync (' + (drive.email() || drive.statusText()) + ')' : 'Google Drive Sync (Multi-Device)'"
-      tooltipPosition="bottom"
-      ariaLabel="Google Drive Sync"
-    />
-    <p-button
       [icon]="state.darkMode() ? 'pi pi-sun' : 'pi pi-moon'"
       [text]="true"
       severity="secondary"

@@ -213,46 +213,6 @@ export interface AppUpdateState {
   error: string;
 }
 
-export interface DriveSyncMetadata {
-  fileId: string;
-  name: string;
-  modifiedTime: string;
-  sizeBytes?: number;
-}
-
-export interface DriveSyncEnvelope {
-  schemaVersion: number;
-  exportedAt: number;
-  deviceName: string;
-  appVersion: string;
-  state: PersistedAppState;
-}
-
-export interface DriveMergeStats {
-  addedWorkspaces: number;
-  addedProjects: number;
-  addedPages: number;
-  updatedFromRemote: number;
-  keptLocal: number;
-}
-
-export interface ElectronDriveConfig {
-  clientId: string;
-  hasClientSecret: boolean;
-  hasRefreshToken: boolean;
-  email?: string;
-  expiresAt?: number;
-  autoSync?: boolean;
-}
-
-export interface ElectronDriveAuthResult {
-  ok: boolean;
-  accessToken?: string;
-  expiresAt?: number;
-  email?: string;
-  error?: string;
-}
-
 export interface ElectronBridge {
   isElectron: boolean;
   loadState: () => Promise<PersistedAppState | null>;
@@ -262,18 +222,6 @@ export interface ElectronBridge {
   getAppInfo: () => Promise<{ version: string; dbPath: string; platform: string }>;
   checkForUpdate?: () => Promise<AppUpdateCheckResult>;
   openExternalUrl?: (url: string) => Promise<boolean>;
-  driveLoadConfig?: () => Promise<ElectronDriveConfig>;
-  driveSaveSettings?: (settings: {
-    clientId: string;
-    clientSecret?: string;
-    autoSync?: boolean;
-  }) => Promise<boolean>;
-  driveSignIn?: (config: {
-    clientId: string;
-    clientSecret?: string;
-  }) => Promise<ElectronDriveAuthResult>;
-  driveGetToken?: () => Promise<ElectronDriveAuthResult>;
-  driveSignOut?: () => Promise<boolean>;
 }
 
 declare global {

@@ -42,15 +42,6 @@
           {{ collab.isSignedIn() ? 'Team: ' + collab.sharedWorkspaces().length + ' shared' : 'Team' }}
         }
       </button>
-      <button
-        type="button"
-        class="sb-item sb-btn"
-        (click)="state.openDriveDialog()"
-        title="Configure or trigger Google Drive Multi-Device Sync"
-      >
-        <i [class]="drive.syncing() ? 'pi pi-spin pi-spinner' : 'pi pi-cloud'"></i>
-        Drive: {{ drive.statusText() }}
-      </button>
       @if (state.activePage(); as page) {
         <button
           type="button"
@@ -271,7 +262,6 @@
   </ng-template>
 </p-dialog>
 
-<app-drive-sync-dialog />
 <app-team-collab-dialog />
 
 <p-dialog

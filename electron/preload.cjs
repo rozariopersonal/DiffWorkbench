@@ -10,9 +10,4 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getAppInfo: () => ipcRenderer.invoke('app:info'),
   checkForUpdate: () => ipcRenderer.invoke('app:checkUpdate'),
   openExternalUrl: (url) => ipcRenderer.invoke('app:openExternal', url),
-  driveLoadConfig: () => ipcRenderer.invoke('gdrive:loadConfig'),
-  driveSaveSettings: (settings) => ipcRenderer.invoke('gdrive:saveSettings', settings),
-  driveSignIn: (config) => ipcRenderer.invoke('gdrive:signIn', config),
-  driveGetToken: () => ipcRenderer.invoke('gdrive:getToken'),
-  driveSignOut: () => ipcRenderer.invoke('gdrive:signOut'),
 });

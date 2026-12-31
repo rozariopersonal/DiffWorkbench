@@ -27,7 +27,6 @@ export class AppStateService {
   readonly sidebarCollapsed = signal<boolean>(false);
   readonly showFinalTrackChanges = signal<boolean>(true);
   readonly commandPaletteOpen = signal<boolean>(false);
-  readonly driveDialogOpen = signal<boolean>(false);
   readonly autoCompleteOnResolve = signal<boolean>(true);
   readonly deletedWorkspaceIds = signal<Record<string, number>>({});
   readonly deletedProjectIds = signal<Record<string, number>>({});
@@ -408,14 +407,6 @@ export class AppStateService {
     this.activeWorkspaceId.set(nextWs?.id ?? '');
     this.activeProjectId.set(nextProj?.id ?? '');
     this.activePageId.set(nextPage?.id ?? '');
-  }
-
-  openDriveDialog(): void {
-    this.driveDialogOpen.set(true);
-  }
-
-  closeDriveDialog(): void {
-    this.driveDialogOpen.set(false);
   }
 
   private updatePageById(pageId: string, updater: (pg: EditorPage) => EditorPage): void {

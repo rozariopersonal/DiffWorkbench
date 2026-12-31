@@ -9,7 +9,6 @@ import { PAGE_STATUS_OPTIONS, PageStatus, getPageStatusMeta } from '../../models
 import { AppStateService } from '../../services/app-state.service';
 import { DocxCodecService } from '../../services/docx-codec.service';
 import { FirebaseCollabService } from '../../services/firebase-collab.service';
-import { GoogleDriveSyncService } from '../../services/google-drive-sync.service';
 
 @Component({
   selector: 'app-topbar',
@@ -20,7 +19,6 @@ import { GoogleDriveSyncService } from '../../services/google-drive-sync.service
 })
 export class TopbarComponent {
   readonly state = inject(AppStateService);
-  readonly drive = inject(GoogleDriveSyncService);
   readonly collab = inject(FirebaseCollabService);
   private readonly docxCodec = inject(DocxCodecService);
   private readonly messageService = inject(MessageService);
