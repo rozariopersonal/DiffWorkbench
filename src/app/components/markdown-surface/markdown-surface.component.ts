@@ -221,6 +221,7 @@ export class MarkdownSurfaceComponent implements AfterViewInit, OnChanges, OnDes
   @Input() highlightTarget: DiffHighlightTarget | null = null;
   @Input() highlightKind: 'source' | 'corrected' | 'final' = 'source';
   @Input() editable = false;
+  @Input() showToolbar = true;
   @Input() surfaceLabel = '';
 
   @Output() viewportScroll = new EventEmitter<Event>();

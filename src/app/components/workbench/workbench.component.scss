@@ -303,44 +303,29 @@
 }
 
 .panel-header {
-  min-height: 33px;
-  padding: 4px 8px 0 6px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 8px;
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
+  flex-wrap: nowrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 4px 8px;
+  gap: 8px;
   background: var(--chrome-bg);
   border-bottom: 1px solid var(--border-subtle);
   flex-shrink: 0;
 }
 
-/* Authentic Blender 4.x rounded workspace tabs (seamless into panel body, no VS Code top stripe) */
+/* Clean flat Blender region header matching Source Text across all panes */
 .ide-tab {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 5px 11px 6px;
-  border-radius: 5px 5px 0 0;
+  padding: 0;
   background: transparent;
-  border: 1px solid transparent;
-  border-bottom: none;
-  color: var(--text-muted);
-  min-width: 0;
-  transition: background 0.12s ease, color 0.12s ease;
-}
-
-.ide-tab:hover {
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text-secondary);
-}
-
-.ide-tab.is-active {
-  background: var(--surface-muted);
-  border-color: var(--border-strong);
-  border-bottom: 1px solid var(--surface-muted);
-  margin-bottom: -1px;
+  border: none;
   color: var(--text-primary);
+  min-width: 0;
 }
 
 .tab-ext,

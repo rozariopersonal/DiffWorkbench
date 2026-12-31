@@ -40,22 +40,10 @@
           <ng-template pTemplate="panel">
             <section class="panel" aria-labelledby="corrected-panel-title">
               <div class="panel-header ide-tab-header">
-                <div class="tab-lead-group">
-                  <div class="ide-tab is-active">
-                    <span class="panel-step step-corrected">A</span>
-                    <h2 id="corrected-panel-title" class="panel-title">Corrected Text</h2>
-                    <span class="tab-ext">.md</span>
-                  </div>
-                  <button
-                    type="button"
-                    class="tb-btn"
-                    [class.is-accent-green]="scrollSyncEnabled()"
-                    (click)="toggleScrollSync()"
-                    title="Toggle vertical scroll sync with Source"
-                  >
-                    <i [class]="scrollSyncEnabled() ? 'pi pi-link' : 'pi pi-ban'"></i>
-                    <span>{{ scrollSyncEnabled() ? 'Sync' : 'Unsynced' }}</span>
-                  </button>
+                <div class="ide-tab">
+                  <span class="panel-step step-corrected">A</span>
+                  <h2 id="corrected-panel-title" class="panel-title">Corrected Text</h2>
+                  <span class="tab-ext">.md</span>
                 </div>
                 <div class="panel-meta">
                   <span class="word-badge">{{ correctedWordCount() }}w</span>
@@ -94,6 +82,16 @@
                     <i class="pi pi-copy"></i>
                     <span>Copy</span>
                   </button>
+                  <button
+                    type="button"
+                    class="tb-btn"
+                    [class.is-accent-green]="scrollSyncEnabled()"
+                    (click)="toggleScrollSync()"
+                    title="Toggle vertical scroll sync with Source"
+                  >
+                    <i [class]="scrollSyncEnabled() ? 'pi pi-link' : 'pi pi-ban'"></i>
+                    <span>{{ scrollSyncEnabled() ? 'Sync' : 'Unsynced' }}</span>
+                  </button>
                 </div>
               </div>
 
@@ -126,7 +124,7 @@
               </div>
               <div class="panel-action-bar" role="toolbar" aria-label="Source Text actions">
                 <div class="tb-group">
-                  <span class="tb-hint">Original (read-only)</span>
+                  <span class="tb-hint">Read-only Live Markdown</span>
                 </div>
                 <div class="tb-group">
                   <button
@@ -149,6 +147,16 @@
                     <i class="pi pi-copy"></i>
                     <span>Copy</span>
                   </button>
+                  <button
+                    type="button"
+                    class="tb-btn tb-icon-only"
+                    [class.is-active]="sourceSurface.findOpen()"
+                    (click)="sourceSurface.toggleFindBar()"
+                    title="Find in Source (Ctrl+F)"
+                    aria-label="Find in text"
+                  >
+                    <i class="pi pi-search"></i>
+                  </button>
                 </div>
               </div>
 
@@ -159,6 +167,7 @@
                 highlightKind="source"
                 surfaceLabel="Source Text"
                 [editable]="false"
+                [showToolbar]="false"
                 (viewportScroll)="onSourceScroll()"
               />
             </section>
@@ -171,7 +180,7 @@
     <ng-template pTemplate="panel">
       <section class="panel panel-middle" aria-labelledby="diff-panel-title">
         <div class="panel-header ide-tab-header">
-          <div class="ide-tab is-active">
+          <div class="ide-tab">
             <span class="panel-step step-diff">2</span>
             <h2 id="diff-panel-title" class="panel-title">Diff Review</h2>
           </div>
@@ -379,7 +388,7 @@
     <ng-template pTemplate="panel">
       <section class="panel" aria-labelledby="output-panel-title">
         <div class="panel-header ide-tab-header final-panel-header">
-          <div class="ide-tab is-active">
+          <div class="ide-tab">
             <span class="panel-step step-output">3</span>
             <h2 id="output-panel-title" class="panel-title">Final Page</h2>
             <span class="tab-ext">.md</span>
